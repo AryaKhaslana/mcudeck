@@ -14,6 +14,7 @@ Live bilingual docs (EN / ID) and interactive workbench: **[mcudeck.vercel.app](
 - **Cross-platform single binary:** Runs natively on Windows (`COM*`), Linux (`/dev/ttyUSB*`, `/dev/ttyACM*`), and macOS (`/dev/cu.usb*`) with zero C/libudev dependencies on Linux.
 - **Board & chip auto-identification:** Recognizes common USB-serial bridges and native USB boards (`CH340`, `CH9102`, `CP2102`, `FT232R`, `ESP32-S3/C3/C6`, `Arduino Uno/Mega/Leonardo`, `RP2040`, `ST-Link`) and gives OS-aware diagnostics (`mcudeck doctor`).
 - **AI-agent native (`mcudeck mcp`):** Exposes 5 hardware tools over JSON-RPC 2.0 stdio so AI coding agents can inspect connected boards, capture serial logs and crash backtraces, send commands, and iterate on firmware.
+- **Interactive Terminal Dashboard (`mcudeck tui`):** Lightweight `ratatui` workbench with live board list, built-in Virtual MCU simulator, real-time telemetry sparkline, color-coded Serial Monitor, quick-send hotkeys (`PING`/`STATUS`/`RESET`), and Doctor popup.
 - **Built-in Virtual MCU Simulator (`mcudeck sim`):** Streams sensor telemetry and answers `PING`, `STATUS`, `RESET` over local TCP (`tcp://127.0.0.1:9999`, works on Windows, macOS, and Linux) or Unix PTY (`/dev/pts/N`) so you can test pipelines without physical hardware.
 
 ## Quick Start
@@ -48,6 +49,7 @@ mcudeck doctor
 
 ## CLI Commands
 ```bash
+mcudeck tui [PORT] [--baud 115200]                # Interactive TUI dashboard (boards, live waveform, serial console)
 mcudeck doctor                                    # Check OS permissions, toolchains, and USB boards
 mcudeck scan [--json]                             # List connected USB serial boards + VID:PID hints
 mcudeck sim [--tcp 127.0.0.1:9999]                # Virtual MCU (TCP on Windows/all OS, PTY default on Unix)
@@ -114,6 +116,7 @@ mcudeck/
 │   ├── usb.rs         # Cross-platform serialport USB VID:PID scanner + permission checks
 │   ├── serial.rs      # Cross-platform serialport + TCP/Unix PTY simulator I/O
 │   ├── toolchain.rs   # OS-aware doctor + arduino-cli build/flash wrapper
+│   ├── tui.rs         # Interactive ratatui terminal dashboard + live telemetry sparkline
 │   └── mcp.rs         # JSON-RPC 2.0 MCP stdio server
 ├── docs/              # Bilingual static docs site (deployed to mcudeck.vercel.app)
 ├── .github/workflows/ # 3-OS CI matrix + automated binary releases

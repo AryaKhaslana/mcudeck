@@ -1,6 +1,7 @@
 mod mcp;
 mod serial;
 mod toolchain;
+mod tui;
 mod usb;
 
 use std::process;
@@ -23,6 +24,7 @@ fn print_help() {
          USAGE:\n  \
            mcudeck <COMMAND> [OPTIONS]\n\n\
          COMMANDS:\n  \
+           tui [PORT] [--baud 115200]                     Launch interactive TUI dashboard (boards, live waveform, serial console)\n  \
            scan [--json]                                  Detect connected USB serial boards (COM* / ttyUSB* / cu.*)\n  \
            doctor [--json]                                Check OS permissions, toolchains, and connected devices\n  \
            read <PORT|auto> [--baud 115200] [--lines 15] [--timeout 3] [--json]\n                                                 Read bounded lines from hardware serial, PTY, or tcp://\n  \
@@ -113,6 +115,16 @@ fn run() -> Result<(), String> {
         "-V" | "--version" => {
             println!("mcudeck {VERSION}");
             Ok(())
+        }
+        "tui" => {
+            let port = rest
+                .first()
+                .filter(|a| !a.starts_with('-'))
+                .cloned();
+            let baud = flag_value(rest, "--baud")
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(115200);
+            tui::run_tui(port, baud)
         }
         "scan" => {
             cmd_scan(rest);
