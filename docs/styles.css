@@ -82,6 +82,21 @@ code {
   padding-inline: var(--gutter);
 }
 
+/* Top scroll progress hairline */
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: var(--accent);
+  transform-origin: left center;
+  transform: scaleX(0);
+  z-index: 60;
+  pointer-events: none;
+  will-change: transform;
+}
+
 /* Top Navigation */
 .site-header {
   position: relative;
@@ -311,36 +326,142 @@ code {
 .chip-1 {
   top: 0;
   left: 5%;
-  transform: rotate(-3deg);
+  transform: translate3d(var(--px, 0px), var(--py, 0px), 0) rotate(-3deg);
 }
 
 .chip-1:hover {
-  transform: rotate(-1.5deg) translateY(-2px);
+  transform: translate3d(var(--px, 0px), calc(var(--py, 0px) - 2px), 0) rotate(-1.5deg);
 }
 
 .chip-2 {
   bottom: 0;
   left: 3%;
-  transform: rotate(2.5deg);
+  transform: translate3d(var(--px, 0px), var(--py, 0px), 0) rotate(2.5deg);
 }
 
 .chip-2:hover {
-  transform: rotate(1deg) translateY(-2px);
+  transform: translate3d(var(--px, 0px), calc(var(--py, 0px) - 2px), 0) rotate(1deg);
 }
 
 .chip-3 {
   bottom: 4px;
   right: 4%;
-  transform: rotate(-2.5deg);
+  transform: translate3d(var(--px, 0px), var(--py, 0px), 0) rotate(-2.5deg);
 }
 
 .chip-3:hover {
-  transform: rotate(-1deg) translateY(-2px);
+  transform: translate3d(var(--px, 0px), calc(var(--py, 0px) - 2px), 0) rotate(-1deg);
+}
+
+.ctrl-chip.chip-flash {
+  background: var(--surface-raised);
 }
 
 .switch-pill {
   font-size: var(--step-small);
   color: var(--accent);
+}
+
+/* Live UART signal strip under hero actions */
+.hero-signal {
+  margin: 28px auto 0;
+  max-width: 560px;
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  opacity: 0;
+  transform: translateY(14px);
+  animation: fadeUp 650ms cubic-bezier(0.16, 1, 0.3, 1) 430ms forwards;
+}
+
+.signal-tag {
+  flex-shrink: 0;
+  font-size: var(--step-small);
+  font-weight: 600;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.uart-canvas {
+  display: block;
+  width: 100%;
+  height: 28px;
+}
+
+.uart-strip-panel {
+  background: var(--bg);
+  padding: 8px 16px;
+}
+
+.uart-strip-panel .uart-canvas {
+  height: 36px;
+}
+
+/* Animated MCP packet-flow indicator */
+.packet-flow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: var(--surface-deep);
+  overflow-x: auto;
+}
+
+.pf-node {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: var(--step-small);
+  font-weight: 600;
+  transition: background-color 180ms ease, color 180ms ease, transform 180ms ease;
+}
+
+.pf-node.active {
+  background: var(--accent);
+  color: var(--accent-ink);
+  transform: translateY(-1px);
+}
+
+.pf-wire {
+  flex: 1;
+  min-width: 18px;
+  height: 2px;
+  background: var(--surface-raised);
+  position: relative;
+  overflow: hidden;
+  border-radius: 2px;
+}
+
+.pf-wire::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  transform: translateX(-100%);
+  opacity: 0;
+}
+
+.pf-wire.pulse-fwd::after {
+  animation: wireFwd 260ms ease-out forwards;
+}
+
+.pf-wire.pulse-rev::after {
+  animation: wireRev 260ms ease-out forwards;
+}
+
+@keyframes wireFwd {
+  0% { transform: translateX(-100%); opacity: 1; }
+  100% { transform: translateX(100%); opacity: 0.9; }
+}
+
+@keyframes wireRev {
+  0% { transform: translateX(100%); opacity: 1; }
+  100% { transform: translateX(-100%); opacity: 0.9; }
 }
 
 /* Section spacing & reveal */
@@ -555,6 +676,26 @@ code {
 
 .stagger-cell.frag-first {
   flex-direction: column-reverse;
+}
+
+.stagger-grid .stagger-cell.reveal:nth-child(2) {
+  transition-delay: 70ms;
+}
+
+.stagger-grid .stagger-cell.reveal:nth-child(3) {
+  transition-delay: 140ms;
+}
+
+.stagger-grid .stagger-cell.reveal:nth-child(4) {
+  transition-delay: 70ms;
+}
+
+.stagger-grid .stagger-cell.reveal:nth-child(5) {
+  transition-delay: 140ms;
+}
+
+.stagger-grid .stagger-cell.reveal:nth-child(6) {
+  transition-delay: 210ms;
 }
 
 .cell-copy {
@@ -807,6 +948,10 @@ code {
   grid-template-columns: repeat(3, 1fr);
   gap: 6px;
   margin-bottom: 14px;
+}
+
+.seg-group.cols-4 {
+  grid-template-columns: repeat(4, 1fr);
 }
 
 .seg-btn {
@@ -1236,16 +1381,26 @@ code {
     display: block;
     overflow-x: auto;
   }
+  .seg-group.cols-4 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .hero-signal {
+    gap: 10px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .hero-line,
   .hero-support,
   .hero-actions,
+  .hero-signal,
   .reveal {
     animation: none !important;
     transition: none !important;
     opacity: 1 !important;
     transform: none !important;
+  }
+  .pf-wire::after {
+    animation: none !important;
   }
 }

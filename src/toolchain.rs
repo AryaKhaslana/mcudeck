@@ -11,9 +11,10 @@ pub struct ToolStatus {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct DoctorReport {
+    pub os: String,
     pub user_groups: Vec<String>,
     pub has_serial_group: bool,
-    pub nixos_hint: Option<String>,
+    pub platform_hint: Option<String>,
     pub tools: Vec<ToolStatus>,
     pub devices: Vec<UsbDevice>,
 }
@@ -50,8 +51,9 @@ fn check_tool(name: &str, version_arg: &str) -> ToolStatus {
     }
 }
 
-fn current_user_groups() -> Vec<String> {
-    Command::new("id")
+#[cfg(target_os = "linux")]
+fn check_platform_permissions() -> (Vec<String>, bool, Option<String>) {
+    let groups = Command::new("id")
         .arg("-Gn")
         .output()
         .ok()
@@ -59,34 +61,60 @@ fn current_user_groups() -> Vec<String> {
             String::from_utf8_lossy(&o.stdout)
                 .split_whitespace()
                 .map(|s| s.to_string())
-                .collect()
+                .collect::<Vec<_>>()
         })
-        .unwrap_or_default()
-}
+        .unwrap_or_default();
 
-pub fn run_doctor() -> DoctorReport {
-    let user_groups = current_user_groups();
-    let has_serial_group = user_groups
+    let has_group = groups
         .iter()
         .any(|g| g == "dialout" || g == "uucp" || g == "plugdev");
 
-    let nixos_hint = (!has_serial_group).then(|| {
-        "Add your user to dialout in /etc/nixos/configuration.nix: users.users.<name>.extraGroups = [ \"dialout\" ];"
+    let hint = (!has_group).then(|| {
+        "Add your user to dialout (NixOS: users.users.<name>.extraGroups = [ \"dialout\" ]; Ubuntu: sudo usermod -aG dialout $USER; Arch: uucp)."
             .to_string()
     });
+    (groups, has_group, hint)
+}
+
+#[cfg(target_os = "windows")]
+fn check_platform_permissions() -> (Vec<String>, bool, Option<String>) {
+    (
+        vec!["windows-com".to_string()],
+        true,
+        Some(
+            "Windows uses COM ports (COM3, COM4). If your ESP32/Arduino does not appear in `mcudeck scan`, install the CH340 or Silicon Labs CP210x USB driver."
+                .to_string(),
+        ),
+    )
+}
+
+#[cfg(all(not(target_os = "linux"), not(target_os = "windows")))]
+fn check_platform_permissions() -> (Vec<String>, bool, Option<String>) {
+    (vec!["macos-cu".to_string()], true, None)
+}
+
+pub fn run_doctor() -> DoctorReport {
+    let (user_groups, has_serial_group, platform_hint) = check_platform_permissions();
+
+    let esptool_bin = if cfg!(windows) {
+        "esptool"
+    } else {
+        "esptool.py"
+    };
 
     let tools = vec![
         check_tool("arduino-cli", "version"),
-        check_tool("esptool.py", "version"),
+        check_tool(esptool_bin, "version"),
         check_tool("pio", "--version"),
         check_tool("espflash", "--version"),
     ];
     let devices = scan_usb_serial_devices();
 
     DoctorReport {
+        os: std::env::consts::OS.to_string(),
         user_groups,
         has_serial_group,
-        nixos_hint,
+        platform_hint,
         tools,
         devices,
     }
@@ -97,7 +125,7 @@ pub fn compile_sketch(sketch_dir: &str, fqbn: &str) -> Result<CommandResult, Str
         .args(["compile", "--fqbn", fqbn, sketch_dir])
         .output()
         .map_err(|_| {
-            "arduino-cli not found in PATH. Install it (NixOS: pkgs.arduino-cli) before compiling sketches."
+            "arduino-cli not found in PATH. Install it (NixOS: pkgs.arduino-cli, Windows: winget install ArduinoSA.CLI) before compiling sketches."
                 .to_string()
         })?;
 

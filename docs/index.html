@@ -4,13 +4,14 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>MCUDeck · Rust CLI &amp; MCP Server for Microcontrollers</title>
-  <meta name="description" content="585 KB Rust CLI and MCP stdio server for Arduino, ESP32, RP2040, and serial hardware. USB VID:PID detection, POSIX serial I/O, virtual PTY simulator, and AI-agent tools." />
+  <meta name="description" content="Cross-platform Rust CLI and MCP stdio server for Windows, Linux, and macOS. Detect Arduino, ESP32, and RP2040 boards, read Serial Monitor, and connect AI agents." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
+  <div class="scroll-progress" aria-hidden="true"></div>
   <header class="site-header">
     <div class="wrap nav-row">
       <a class="wordmark" href="./index.html">mcudeck</a>
@@ -52,20 +53,25 @@
               <span id="chip-baud-val" class="ctrl-chip-val"><strong>115200</strong> bps · 8N1</span>
             </button>
 
-            <button type="button" id="chip-mode" class="ctrl-chip chip-3" data-ui aria-label="Toggle USB serial or virtual PTY simulator">
+            <button type="button" id="chip-mode" class="ctrl-chip chip-3" data-ui aria-label="Toggle USB serial or virtual TCP simulator">
               <span class="ctrl-chip-label"><span data-i18n="hero.chip3.lbl">Connection</span><span class="switch-pill" data-i18n="hero.chip3.act">Toggle</span></span>
-              <span id="chip-mode-val" class="ctrl-chip-val"><strong>Virtual PTY</strong> (/dev/pts/6)</span>
+              <span id="chip-mode-val" class="ctrl-chip-val"><strong>Virtual TCP</strong> (127.0.0.1:9999)</span>
             </button>
           </div>
         </div>
 
         <p class="hero-support" data-i18n="hero.support">
-          A 585 KB Rust tool that detects your Arduino or ESP32 on Linux, checks USB permissions, and lets Claude Code, Hermes, or Antigravity read Serial Monitor and flash code directly.
+          A tiny cross-platform Rust binary for Windows, Linux, and macOS that detects your Arduino or ESP32, checks ports and drivers, and lets Claude Code, Hermes, or Antigravity read Serial Monitor and flash code directly.
         </p>
 
         <div class="hero-actions">
           <a class="btn" href="#wire-agent" data-i18n="hero.cta1">Auto-setup with AI</a>
           <a class="btn btn-secondary" href="./commands.html" data-i18n="hero.cta2">Try CLI commands</a>
+        </div>
+
+        <div class="hero-signal" data-ui aria-hidden="true">
+          <span class="signal-tag" data-i18n="hero.signal">TX/RX live</span>
+          <canvas class="uart-canvas" data-uart-wave></canvas>
         </div>
       </div>
     </section>
@@ -78,8 +84,8 @@
             <h2 class="section-heading" data-i18n="how.heading">How it works</h2>
 
             <div class="cr-exchange reveal">
-              <p class="cr-prompt" data-i18n="how.s1">First, check why Linux cannot see your board yet.</p>
-              <p class="cr-note" data-i18n="how.s1.note">mcudeck doctor checks if your Linux user has USB serial permission (dialout group) and whether arduino-cli is installed.</p>
+              <p class="cr-prompt" data-i18n="how.s1">First, check why your computer cannot see the board yet.</p>
+              <p class="cr-note" data-i18n="how.s1.note">mcudeck doctor checks Windows COM drivers, Linux dialout permissions, and whether arduino-cli is installed.</p>
               <div class="cr-call">
                 <pre><code id="cmd-doctor">mcudeck doctor</code></pre>
                 <button type="button" class="copy-btn" data-copy-target="cmd-doctor" data-i18n="copy">Copy</button>
@@ -88,33 +94,33 @@
                 <div class="ui-panel">
                   <div class="ui-bar">
                     <span class="ui-bar-title">mcudeck doctor</span>
-                    <span class="ui-bar-meta">Linux / NixOS</span>
+                    <span class="ui-bar-meta">Windows · Linux · macOS</span>
                   </div>
-                  <div class="ui-body"><pre><code>Serial permission group : MISSING (users, wheel, docker)
-  Hint: users.users.&lt;name&gt;.extraGroups = [ "dialout" ];
+                  <div class="ui-body"><pre><code>OS                      : windows / linux / macos
+Serial permissions      : OK
 Toolchains:
   - arduino-cli    ready
   - esptool.py     ready
-USB serial boards       : 2 detected (/dev/ttyUSB0, /dev/ttyACM0)</code></pre></div>
+USB serial boards       : 2 detected (COM3 / /dev/ttyUSB0)</code></pre></div>
                 </div>
               </div>
             </div>
 
             <div class="cr-exchange reveal">
               <p class="cr-prompt" data-i18n="how.s2">Next, practice without hardware using a fake board.</p>
-              <p class="cr-note" data-i18n="how.s2.note">No ESP32 on your desk yet? mcudeck sim creates a virtual serial port (/dev/pts) that streams sensor readings and replies to PING.</p>
+              <p class="cr-note" data-i18n="how.s2.note">No ESP32 on your desk yet? mcudeck sim --tcp opens a virtual board on localhost (works on Windows, macOS, and Linux) that streams sensor readings and replies to PING.</p>
               <div class="cr-call">
-                <pre><code id="cmd-sim">mcudeck sim --scenario sensor</code></pre>
+                <pre><code id="cmd-sim">mcudeck sim --tcp</code></pre>
                 <button type="button" class="copy-btn" data-copy-target="cmd-sim" data-i18n="copy">Copy</button>
               </div>
               <div class="cr-response" data-ui>
                 <div class="ui-panel">
                   <div class="ui-bar">
-                    <span class="ui-bar-title">posix_openpt -> /dev/pts/6</span>
+                    <span class="ui-bar-title">mcudeck sim --tcp</span>
                     <span class="ui-bar-meta">115200 bps</span>
                   </div>
                   <div class="ui-body"><pre><code>MCUDeck Virtual Simulator running (scenario: sensor)
-Connect using: /dev/pts/6
+Connect using: tcp://127.0.0.1:9999
 $MCUDECK,ENC=121.48m,SPD=0.83m/s,TENS=393.4kgf,TICK=14</code></pre></div>
                 </div>
               </div>
@@ -122,7 +128,7 @@ $MCUDECK,ENC=121.48m,SPD=0.83m/s,TENS=393.4kgf,TICK=14</code></pre></div>
 
             <div class="cr-exchange reveal">
               <p class="cr-prompt" data-i18n="how.s3">Finally, let your AI agent read logs and send commands.</p>
-              <p class="cr-note" data-i18n="how.s3.note">Click PING, STATUS, or RESET below to see the exact reply your AI receives over MCP.</p>
+              <p class="cr-note" data-i18n="how.s3.note">Click PING, STATUS, or RESET below to watch the live MCP packet flow and UART signal your AI receives.</p>
               <div class="cr-call">
                 <pre><code id="cmd-mcp">mcudeck mcp</code></pre>
                 <button type="button" class="copy-btn" data-copy-target="cmd-mcp" data-i18n="copy">Copy</button>
@@ -131,12 +137,24 @@ $MCUDECK,ENC=121.48m,SPD=0.83m/s,TENS=393.4kgf,TICK=14</code></pre></div>
                 <div class="ui-panel">
                   <div class="ui-bar">
                     <span id="sim-port-label" class="ui-bar-title">mcudeck mcp · ESP32-S3 (303a:1001)</span>
-                    <span id="sim-meta" class="ui-bar-meta">/dev/pts/6 · 115200 bps</span>
+                    <span id="sim-meta" class="ui-bar-meta">tcp://127.0.0.1:9999 · 115200 bps</span>
+                  </div>
+                  <div class="packet-flow" aria-hidden="true">
+                    <span class="pf-node" data-pf-node="0" data-i18n="pf.agent">AI Agent</span>
+                    <span class="pf-wire" data-pf-wire="0"></span>
+                    <span class="pf-node" data-pf-node="1" data-i18n="pf.mcp">MCP stdio</span>
+                    <span class="pf-wire" data-pf-wire="1"></span>
+                    <span class="pf-node" data-pf-node="2" data-i18n="pf.port">Serial</span>
+                    <span class="pf-wire" data-pf-wire="2"></span>
+                    <span class="pf-node" data-pf-node="3" data-i18n="pf.board">Board</span>
+                  </div>
+                  <div class="uart-strip-panel" aria-hidden="true">
+                    <canvas class="uart-canvas" data-uart-wave></canvas>
                   </div>
                   <div class="ui-body">
                     <pre id="sim-log" class="sim-log" aria-live="polite"><code># Live MCP simulator workbench. Click PING, STATUS, or RESET below.
 &gt; tools/call scan_devices {}
-{"isError":false,"devices":[{"port":"/dev/pts/6","chip_hint":"MCUDeck Virtual PTY","readable":true,"writable":true}]}</code></pre>
+{"isError":false,"devices":[{"port":"tcp://127.0.0.1:9999","chip_hint":"MCUDeck Virtual TCP","readable":true,"writable":true}]}</code></pre>
                     <div class="sim-controls">
                       <button type="button" class="sim-cmd-btn" data-sim-cmd="PING">PING</button>
                       <button type="button" class="sim-cmd-btn" data-sim-cmd="STATUS">STATUS</button>
@@ -222,8 +240,8 @@ $MCUDECK,ENC=121.48m,SPD=0.83m/s,TENS=393.4kgf,TICK=14</code></pre></div>
             </div>
             <div class="cell-frag" data-ui>
               <div class="cell-frag-table">
-                <div class="cell-frag-row"><span>Binary size</span><span>585 KB release</span></div>
-                <div class="cell-frag-row"><span>C libraries</span><span>0 required</span></div>
+                <div class="cell-frag-row"><span>Platforms</span><span>Win · Linux · macOS</span></div>
+                <div class="cell-frag-row"><span>Simulator</span><span>TCP + Unix PTY</span></div>
                 <div class="cell-frag-row"><span>MCP protocol</span><span>2024-11-05</span></div>
                 <div class="cell-frag-row"><span>Tools</span><span>5 stdio RPCs</span></div>
                 <div class="cell-frag-row"><span>License</span><span>MIT</span></div>
@@ -240,10 +258,11 @@ $MCUDECK,ENC=121.48m,SPD=0.83m/s,TENS=393.4kgf,TICK=14</code></pre></div>
         <div class="proof-row">
           <p class="proof-lead" data-i18n="proof.lead">Built to work with</p>
           <ul class="proof-names">
+            <li>Windows</li>
+            <li>Linux</li>
+            <li>macOS</li>
             <li>ESP32</li>
             <li>Arduino</li>
-            <li>RP2040</li>
-            <li>NixOS</li>
             <li>Claude Code</li>
             <li>Hermes</li>
             <li>Antigravity</li>
@@ -342,8 +361,9 @@ $MCUDECK,ENC=121.48m,SPD=0.83m/s,TENS=393.4kgf,TICK=14</code></pre></div>
 
             <div id="builder-os-wrap">
               <span class="field-label" data-i18n="cta.os">Your operating system</span>
-              <div class="seg-group" role="group" aria-label="Operating system">
-                <button type="button" class="seg-btn active" data-builder-os="nixos">NixOS</button>
+              <div class="seg-group cols-4" role="group" aria-label="Operating system">
+                <button type="button" class="seg-btn active" data-builder-os="windows">Windows</button>
+                <button type="button" class="seg-btn" data-builder-os="nixos">NixOS</button>
                 <button type="button" class="seg-btn" data-builder-os="ubuntu">Ubuntu</button>
                 <button type="button" class="seg-btn" data-builder-os="arch">Arch</button>
               </div>
@@ -377,7 +397,7 @@ $MCUDECK,ENC=121.48m,SPD=0.83m/s,TENS=393.4kgf,TICK=14</code></pre></div>
       <div class="footer-board">
         <div class="f-tile f-statement">
           <p data-i18n="foot.stmt">Serial tools for terminal engineers and AI agents.</p>
-          <span class="f-legal">MIT License · Arya Khaslana · v0.2.0</span>
+          <span class="f-legal">MIT License · Arya Khaslana · v0.3.0</span>
         </div>
 
         <div class="f-tile f-nav">

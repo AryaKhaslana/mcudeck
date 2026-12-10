@@ -19,15 +19,15 @@ fn has_flag(args: &[String], name: &str) -> bool {
 
 fn print_help() {
     println!(
-        "mcudeck {VERSION} — Rust CLI & MCP server for Arduino, ESP32, and serial hardware\n\n\
+        "mcudeck {VERSION} — Cross-platform Rust CLI & MCP server for Arduino, ESP32, and serial hardware\n\n\
          USAGE:\n  \
            mcudeck <COMMAND> [OPTIONS]\n\n\
          COMMANDS:\n  \
-           scan [--json]                                  Detect connected USB serial boards & permissions\n  \
-           doctor [--json]                                Check dialout groups, toolchains, and devices\n  \
-           read <PORT|auto> [--baud 115200] [--lines 15] [--timeout 3] [--json]\n                                                 Read bounded lines from a serial port or PTY\n  \
+           scan [--json]                                  Detect connected USB serial boards (COM* / ttyUSB* / cu.*)\n  \
+           doctor [--json]                                Check OS permissions, toolchains, and connected devices\n  \
+           read <PORT|auto> [--baud 115200] [--lines 15] [--timeout 3] [--json]\n                                                 Read bounded lines from hardware serial, PTY, or tcp://\n  \
            send <PORT|auto> <DATA> [--baud 115200] [--wait-lines 5] [--timeout 2] [--json]\n                                                 Send a line and capture response lines\n  \
-           sim [--scenario sensor|echo] [--interval-ms 500]\n                                                 Spawn a virtual PTY microcontroller simulator\n  \
+           sim [--scenario sensor|echo] [--interval-ms 500] [--tcp [127.0.0.1:9999]]\n                                                 Spawn a virtual microcontroller simulator (PTY on Unix, TCP on Windows/--tcp)\n  \
            build <SKETCH_DIR> --fqbn <FQBN>               Compile sketch via arduino-cli\n  \
            flash <SKETCH_DIR> --fqbn <FQBN> [--port auto] Compile & upload sketch via arduino-cli\n  \
            mcp                                            Start MCP stdio server for AI coding agents\n\n\
@@ -44,8 +44,8 @@ fn cmd_scan(args: &[String]) {
         return;
     }
     if devices.is_empty() {
-        println!("No USB serial devices detected (/dev/ttyUSB* or /dev/ttyACM*).");
-        println!("Tip: plug in an ESP32/Arduino, or run `mcudeck sim` to test with a virtual PTY.");
+        println!("No USB serial devices detected (COM* / /dev/ttyUSB* / /dev/ttyACM*).");
+        println!("Tip: plug in an ESP32/Arduino, or run `mcudeck sim` to test with a virtual simulator.");
         return;
     }
     println!("MCUDeck — Connected USB Serial Devices");
@@ -70,14 +70,14 @@ fn cmd_doctor(args: &[String]) {
         println!("{}", serde_json::to_string_pretty(&report).unwrap());
         return;
     }
-    println!("MCUDeck Doctor (v{VERSION})");
+    println!("MCUDeck Doctor (v{VERSION} · {})", report.os);
     println!("{}", "-".repeat(60));
     println!(
-        "Serial permission group : {} ({})",
+        "Serial permission check : {} ({})",
         if report.has_serial_group { "OK" } else { "MISSING" },
         report.user_groups.join(", ")
     );
-    if let Some(hint) = &report.nixos_hint {
+    if let Some(hint) = &report.platform_hint {
         println!("  Hint: {hint}");
     }
     println!("Toolchains:");
@@ -176,12 +176,26 @@ fn run() -> Result<(), String> {
             let interval_ms = flag_value(rest, "--interval-ms")
                 .and_then(|v| v.parse().ok())
                 .unwrap_or(500);
-            let mcu = serial::VirtualMcu::spawn()?;
-            println!("MCUDeck Virtual Simulator running (scenario: {scenario})");
-            println!("Connect using: {}", mcu.slave_path);
-            println!("Try: mcudeck read {} --lines 5", mcu.slave_path);
-            println!("Try: mcudeck send {} PING", mcu.slave_path);
-            mcu.run_loop(scenario, interval_ms, None)
+            let force_tcp = has_flag(rest, "--tcp") || cfg!(windows);
+            if force_tcp {
+                let addr = flag_value(rest, "--tcp")
+                    .filter(|v| !v.starts_with('-'))
+                    .unwrap_or("127.0.0.1:9999");
+                return serial::run_tcp_simulator(addr, scenario, interval_ms, None);
+            }
+            #[cfg(unix)]
+            {
+                let mcu = serial::unix_pty::VirtualMcu::spawn()?;
+                println!("MCUDeck Virtual Simulator running (PTY, scenario: {scenario})");
+                println!("Connect using: {}", mcu.slave_path);
+                println!("Try: mcudeck read {} --lines 5", mcu.slave_path);
+                println!("Try: mcudeck send {} PING", mcu.slave_path);
+                mcu.run_loop(scenario, interval_ms, None)
+            }
+            #[cfg(not(unix))]
+            {
+                serial::run_tcp_simulator("127.0.0.1:9999", scenario, interval_ms, None)
+            }
         }
         "build" => {
             let sketch = rest

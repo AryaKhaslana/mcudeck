@@ -1,7 +1,5 @@
 use serde::Serialize;
-use std::ffi::CString;
-use std::fs;
-use std::path::{Path, PathBuf};
+use serialport::SerialPortType;
 
 #[derive(Debug, Clone, Serialize)]
 pub struct UsbDevice {
@@ -44,69 +42,58 @@ pub fn identify_chip(vid: Option<&str>, pid: Option<&str>) -> &'static str {
     }
 }
 
-fn read_trimmed(path: &Path) -> Option<String> {
-    fs::read_to_string(path)
-        .ok()
-        .map(|s| s.trim().to_string())
-        .filter(|s| !s.is_empty())
-}
-
-fn find_usb_parent(start: &Path) -> Option<PathBuf> {
-    let mut cur = fs::canonicalize(start).ok()?;
-    for _ in 0..6 {
-        if cur.join("idVendor").is_file() && cur.join("idProduct").is_file() {
-            return Some(cur);
-        }
-        cur = cur.parent()?.to_path_buf();
-    }
-    None
-}
-
+#[cfg(unix)]
 fn check_access(dev_path: &str) -> (bool, bool) {
+    use std::ffi::CString;
     let Ok(cpath) = CString::new(dev_path) else {
         return (false, false);
     };
-    // SAFETY: cpath is a valid NUL-terminated string passed to POSIX access(2).
     let readable = unsafe { libc::access(cpath.as_ptr(), libc::R_OK) == 0 };
     let writable = unsafe { libc::access(cpath.as_ptr(), libc::W_OK) == 0 };
     (readable, writable)
 }
 
+#[cfg(not(unix))]
+fn check_access(_dev_path: &str) -> (bool, bool) {
+    (true, true)
+}
+
 pub fn scan_usb_serial_devices() -> Vec<UsbDevice> {
-    let sys_tty = Path::new("/sys/class/tty");
-    let Ok(entries) = fs::read_dir(sys_tty) else {
+    let Ok(ports) = serialport::available_ports() else {
         return Vec::new();
     };
 
     let mut devices = Vec::new();
-    for entry in entries.flatten() {
-        let name = entry.file_name().to_string_lossy().to_string();
-        if !(name.starts_with("ttyUSB") || name.starts_with("ttyACM")) {
-            continue;
-        }
-        let dev_path = format!("/dev/{name}");
-        if !Path::new(&dev_path).exists() {
-            continue;
-        }
+    for info in ports {
+        let port_name = info.port_name;
 
-        let usb_dir = find_usb_parent(&entry.path().join("device"));
-        let vid = usb_dir.as_ref().and_then(|d| read_trimmed(&d.join("idVendor")));
-        let pid = usb_dir.as_ref().and_then(|d| read_trimmed(&d.join("idProduct")));
-        let manufacturer = usb_dir
-            .as_ref()
-            .and_then(|d| read_trimmed(&d.join("manufacturer")));
-        let product = usb_dir
-            .as_ref()
-            .and_then(|d| read_trimmed(&d.join("product")));
-        let serial_number = usb_dir
-            .as_ref()
-            .and_then(|d| read_trimmed(&d.join("serial")));
+        // Filter out non-USB legacy platform ttyS* noise on Linux unless it is USB/ACM.
+        let (vid, pid, manufacturer, product, serial_number) = match info.port_type {
+            SerialPortType::UsbPort(u) => (
+                Some(format!("{:04x}", u.vid)),
+                Some(format!("{:04x}", u.pid)),
+                u.manufacturer,
+                u.product,
+                u.serial_number,
+            ),
+            _ => {
+                let keep = port_name.contains("ttyUSB")
+                    || port_name.contains("ttyACM")
+                    || port_name.starts_with("COM")
+                    || port_name.contains("usbmodem")
+                    || port_name.contains("usbserial");
+                if !keep {
+                    continue;
+                }
+                (None, None, None, None, None)
+            }
+        };
 
         let chip_hint = identify_chip(vid.as_deref(), pid.as_deref()).to_string();
-        let (readable, writable) = check_access(&dev_path);
+        let (readable, writable) = check_access(&port_name);
 
         devices.push(UsbDevice {
-            port: dev_path,
+            port: port_name,
             vid,
             pid,
             chip_hint,
@@ -130,7 +117,7 @@ pub fn resolve_port(requested: &str) -> Result<String, String> {
     match devices.first() {
         Some(dev) => Ok(dev.port.clone()),
         None => Err(
-            "No USB serial device found (/dev/ttyUSB* or /dev/ttyACM*). Plug in a board or run `mcudeck sim`."
+            "No USB serial device found (COM* / /dev/ttyUSB* / /dev/ttyACM*). Plug in a board or run `mcudeck sim`."
                 .to_string(),
         ),
     }

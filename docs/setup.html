@@ -3,14 +3,15 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Setup &amp; NixOS · MCUDeck</title>
-  <meta name="description" content="Install MCUDeck automatically with an AI prompt, or manually with Nix Flakes and Cargo. Includes NixOS and Ubuntu USB serial permission guides." />
+  <title>Setup &amp; OS Guides · MCUDeck</title>
+  <meta name="description" content="Install MCUDeck on Windows, Linux, NixOS, or macOS. Includes AI auto-setup prompt, PowerShell prebuilt binary install, and serial permission guides." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
+  <div class="scroll-progress" aria-hidden="true"></div>
   <header class="site-header">
     <div class="wrap nav-row">
       <a class="wordmark" href="./index.html">mcudeck</a>
@@ -43,6 +44,7 @@
       <aside class="doc-toc" aria-label="On this page">
         <ul>
           <li><a href="#ai-setup" data-i18n="setup.toc.ai">Auto-setup with AI</a></li>
+          <li><a href="#windows-install" data-i18n="setup.toc.win">Install on Windows</a></li>
           <li><a href="#nix-run" data-i18n="setup.toc.nix">Run with Nix Flakes</a></li>
           <li><a href="#from-source" data-i18n="setup.toc.src">Build from source</a></li>
           <li><a href="#nixos-dialout" data-i18n="setup.toc.nixos">NixOS permissions</a></li>
@@ -64,8 +66,9 @@
 
             <div id="builder-os-wrap">
               <span class="field-label" data-i18n="cta.os">Your operating system</span>
-              <div class="seg-group" role="group" aria-label="Operating system">
-                <button type="button" class="seg-btn active" data-builder-os="nixos">NixOS</button>
+              <div class="seg-group cols-4" role="group" aria-label="Operating system">
+                <button type="button" class="seg-btn active" data-builder-os="windows">Windows</button>
+                <button type="button" class="seg-btn" data-builder-os="nixos">NixOS</button>
                 <button type="button" class="seg-btn" data-builder-os="ubuntu">Ubuntu</button>
                 <button type="button" class="seg-btn" data-builder-os="arch">Arch</button>
               </div>
@@ -87,6 +90,24 @@
             <pre class="mcp-preview"><code id="mcp-config-preview"></code></pre>
 
             <button type="button" id="builder-copy-btn" class="btn" data-copy-target="mcp-config-preview" data-i18n="cta.copy.prompt">Copy setup prompt for AI</button>
+          </div>
+        </article>
+
+        <article class="doc-block" id="windows-install">
+          <h2 data-i18n="setup.win.h">Windows install (PowerShell, no Rust required)</h2>
+          <p data-i18n="setup.win.p">Download the prebuilt mcudeck.exe from GitHub Releases, add it to your user PATH, and optionally install arduino-cli with winget. If your ESP32 or Arduino clone does not show a COM port in Device Manager, install the WCH CH340 or Silicon Labs CP2102 USB-UART driver.</p>
+          <div class="code-card">
+            <pre><code id="s-win">New-Item -ItemType Directory -Force "$env:USERPROFILE\.local\bin" | Out-Null
+Invoke-WebRequest `
+  -Uri "https://github.com/AryaKhaslana/mcudeck/releases/latest/download/mcudeck-windows-x86_64.exe" `
+  -OutFile "$env:USERPROFILE\.local\bin\mcudeck.exe"
+
+# Optional: install arduino-cli for mcudeck build / flash
+winget install ArduinoSA.CLI
+
+# Verify COM ports and tools
+&amp; "$env:USERPROFILE\.local\bin\mcudeck.exe" doctor</code></pre>
+            <button type="button" class="copy-btn" data-copy-target="s-win" data-i18n="copy">Copy</button>
           </div>
         </article>
 

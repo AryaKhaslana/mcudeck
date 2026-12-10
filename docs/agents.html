@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
+  <div class="scroll-progress" aria-hidden="true"></div>
   <header class="site-header">
     <div class="wrap nav-row">
       <a class="wordmark" href="./index.html">mcudeck</a>
@@ -63,8 +64,9 @@
 
             <div id="builder-os-wrap">
               <span class="field-label" data-i18n="cta.os">Your operating system</span>
-              <div class="seg-group" role="group" aria-label="Operating system">
-                <button type="button" class="seg-btn active" data-builder-os="nixos">NixOS</button>
+              <div class="seg-group cols-4" role="group" aria-label="Operating system">
+                <button type="button" class="seg-btn active" data-builder-os="windows">Windows</button>
+                <button type="button" class="seg-btn" data-builder-os="nixos">NixOS</button>
                 <button type="button" class="seg-btn" data-builder-os="ubuntu">Ubuntu</button>
                 <button type="button" class="seg-btn" data-builder-os="arch">Arch</button>
               </div>
@@ -181,7 +183,7 @@
             <button type="button" class="copy-btn" data-copy-target="a-p1" data-i18n="copy">Copy</button>
           </div>
           <div class="code-card">
-            <pre><code id="a-p2">Pakai mcudeck: kirim STATUS ke /dev/pts/6, baca 5 baris data sensor, lalu cek apakah format datanya cocok dengan parser kita.</code></pre>
+            <pre><code id="a-p2">Pakai mcudeck: kirim STATUS ke tcp://127.0.0.1:9999, baca 5 baris data sensor, lalu cek apakah format datanya cocok dengan parser kita.</code></pre>
             <button type="button" class="copy-btn" data-copy-target="a-p2" data-i18n="copy">Copy</button>
           </div>
         </article>

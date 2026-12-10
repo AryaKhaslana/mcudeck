@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
+  <div class="scroll-progress" aria-hidden="true"></div>
   <header class="site-header">
     <div class="wrap nav-row">
       <a class="wordmark" href="./index.html">mcudeck</a>
@@ -73,8 +74,8 @@
               </tr>
               <tr>
                 <td>mcudeck sim</td>
-                <td>--scenario sensor|echo --interval-ms 500</td>
-                <td data-i18n="cmd.r3">Start a fake microcontroller at /dev/pts/N. Leave running in terminal 1 while testing.</td>
+                <td>--tcp [127.0.0.1:9999] --scenario sensor|echo --interval-ms 500</td>
+                <td data-i18n="cmd.r3">Start a fake microcontroller over TCP (works on Windows/macOS/Linux) or Unix PTY. Leave running in Terminal 1.</td>
               </tr>
               <tr>
                 <td>mcudeck read</td>
@@ -109,15 +110,15 @@
           <h2 data-i18n="cmd.sim.h">How to test with the virtual simulator (2 terminals)</h2>
           <p data-i18n="cmd.sim.p">Important for beginners: keep mcudeck sim running in Terminal 1. If you press Ctrl+C, the virtual /dev/pts port closes immediately (just like unplugging a USB cable). Run send/read in Terminal 2.</p>
           <div class="code-card">
-            <pre><code id="c-sim1"># Terminal 1: keep this running
-mcudeck sim --scenario sensor</code></pre>
+            <pre><code id="c-sim1"># Terminal 1: keep this running (Windows, macOS, and Linux)
+mcudeck sim --tcp --scenario sensor</code></pre>
             <button type="button" class="copy-btn" data-copy-target="c-sim1" data-i18n="copy">Copy</button>
           </div>
           <div class="code-card">
-            <pre><code id="c-sim2"># Terminal 2: replace /dev/pts/6 with the path printed in Terminal 1
-mcudeck send /dev/pts/6 PING
-mcudeck send /dev/pts/6 STATUS
-mcudeck read /dev/pts/6 --lines 4</code></pre>
+            <pre><code id="c-sim2"># Terminal 2: send commands to the virtual TCP port
+mcudeck send tcp://127.0.0.1:9999 PING
+mcudeck send tcp://127.0.0.1:9999 STATUS
+mcudeck read tcp://127.0.0.1:9999 --lines 4</code></pre>
             <button type="button" class="copy-btn" data-copy-target="c-sim2" data-i18n="copy">Copy</button>
           </div>
         </article>
@@ -149,8 +150,20 @@ mcudeck read /dev/pts/6 --lines 4</code></pre>
           <h2 data-i18n="cmd.play.h">Try the virtual serial responses here</h2>
           <div class="ui-panel" data-ui>
             <div class="ui-bar">
-              <span id="sim-port-label" class="ui-bar-title">mcudeck sim · Virtual PTY</span>
-              <span id="sim-meta" class="ui-bar-meta">/dev/pts/6 · 115200 bps</span>
+              <span id="sim-port-label" class="ui-bar-title">mcudeck sim · Virtual TCP</span>
+              <span id="sim-meta" class="ui-bar-meta">tcp://127.0.0.1:9999 · 115200 bps</span>
+            </div>
+            <div class="packet-flow" aria-hidden="true">
+              <span class="pf-node" data-pf-node="0" data-i18n="pf.agent">AI Agent</span>
+              <span class="pf-wire" data-pf-wire="0"></span>
+              <span class="pf-node" data-pf-node="1" data-i18n="pf.mcp">MCP stdio</span>
+              <span class="pf-wire" data-pf-wire="1"></span>
+              <span class="pf-node" data-pf-node="2" data-i18n="pf.port">Serial</span>
+              <span class="pf-wire" data-pf-wire="2"></span>
+              <span class="pf-node" data-pf-node="3" data-i18n="pf.board">Board</span>
+            </div>
+            <div class="uart-strip-panel" aria-hidden="true">
+              <canvas class="uart-canvas" data-uart-wave></canvas>
             </div>
             <div class="ui-body">
               <pre id="sim-log" class="sim-log" aria-live="polite"><code># Send PING, STATUS, RESET, or start the sensor stream

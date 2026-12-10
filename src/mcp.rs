@@ -21,7 +21,7 @@ fn tool_definitions() -> Value {
             },
             {
                 "name": "doctor",
-                "description": "Check Linux/NixOS serial group permissions (dialout), installed embedded toolchains (arduino-cli, esptool, pio), and connected devices.",
+                "description": "Check OS serial permissions (dialout/uucp on Linux, COM drivers on Windows/macOS), installed embedded toolchains (arduino-cli, esptool, pio), and connected devices.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {},
@@ -30,11 +30,11 @@ fn tool_definitions() -> Value {
             },
             {
                 "name": "read_serial",
-                "description": "Read bounded lines from a serial port or virtual PTY (use 'auto' for first detected USB board).",
+                "description": "Read bounded lines from a serial port (COM3, /dev/ttyUSB0, /dev/cu.usbserial-*), Unix PTY, or TCP simulator (tcp://127.0.0.1:9999). Use 'auto' for first detected USB board.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "port": { "type": "string", "description": "Serial device path (e.g. /dev/ttyUSB0, /dev/pts/4) or 'auto'" },
+                        "port": { "type": "string", "description": "Serial device path (e.g. COM3, /dev/ttyUSB0, /dev/pts/4, tcp://127.0.0.1:9999) or 'auto'" },
                         "baud": { "type": "integer", "default": 115200 },
                         "lines": { "type": "integer", "default": 15 },
                         "timeout_secs": { "type": "number", "default": 3.0 }
@@ -48,7 +48,7 @@ fn tool_definitions() -> Value {
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "port": { "type": "string", "description": "Serial device path or 'auto'" },
+                        "port": { "type": "string", "description": "Serial device path (COM3, /dev/ttyUSB0, tcp://127.0.0.1:9999) or 'auto'" },
                         "data": { "type": "string", "description": "Command string to send (newline appended automatically)" },
                         "baud": { "type": "integer", "default": 115200 },
                         "wait_lines": { "type": "integer", "default": 5 },
