@@ -98,7 +98,7 @@ mcudeck/
 ```
 
 ## Documentation Site (`docs/`)
-A multi-page static documentation site lives in [`docs/`](./docs) (`index.html`, `setup.html`, `agents.html`, `commands.html`) with an interactive virtual serial workbench and MCP config builder. Enable **GitHub Pages** (`Settings -> Pages -> Branch: main /docs`) to publish it directly.
+Live docs: **[mcudeck.vercel.app](https://mcudeck.vercel.app)** — multi-page static site in [`docs/`](./docs) (`index.html`, `setup.html`, `agents.html`, `commands.html`) with an interactive virtual serial workbench and MCP config builder.
 
 ## Development & Verification
 ```bash

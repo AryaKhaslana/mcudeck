@@ -1,6 +1,8 @@
 /target
 /.cargo-home
 /.taste-skill
+.vercel
+.env.local
 *.bak
 HANDOFF.md
 .DS_Store
