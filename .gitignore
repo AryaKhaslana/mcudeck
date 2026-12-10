@@ -1,5 +1,6 @@
 /target
 /.cargo-home
+/.taste-skill
 *.bak
 HANDOFF.md
 .DS_Store

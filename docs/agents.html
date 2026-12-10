@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Agents &amp; MCP · MCUDeck</title>
+  <meta name="description" content="Connect MCUDeck's stdio MCP server to Claude Code, Hermes Agent, and Antigravity CLI. Full schema for all 5 hardware tools." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap nav-row">
+      <a class="wordmark" href="./index.html">mcudeck</a>
+      <nav aria-label="Primary">
+        <ul class="nav-links">
+          <li><a href="./setup.html">Setup</a></li>
+          <li><a href="./agents.html" aria-current="page">Agents</a></li>
+          <li><a href="./commands.html">CLI</a></li>
+        </ul>
+      </nav>
+      <a class="btn" href="./commands.html">CLI docs</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="doc-hero">
+      <div class="wrap">
+        <h1>Connect Claude Code, Hermes, and Antigravity.</h1>
+        <p>MCUDeck runs a standard JSON-RPC 2.0 MCP server over stdio. Register one command and your agent gains five bounded hardware tools.</p>
+      </div>
+    </section>
+
+    <section class="wrap doc-layout">
+      <aside class="doc-toc" aria-label="On this page">
+        <ul>
+          <li><a href="#generator">Interactive config builder</a></li>
+          <li><a href="#claude-code">Claude Code</a></li>
+          <li><a href="#hermes">Hermes Agent</a></li>
+          <li><a href="#antigravity">Antigravity CLI</a></li>
+          <li><a href="#tools">MCP tool schema</a></li>
+          <li><a href="#prompts">Example agent prompts</a></li>
+        </ul>
+      </aside>
+
+      <div class="doc-body">
+        <article class="doc-block" id="generator">
+          <h2>Interactive MCP config builder</h2>
+          <p>Choose your client and enter the path to mcudeck (use an absolute path if your agent starts without ~/.local/bin in PATH).</p>
+          <div class="mcp-dialog" style="margin-left:0; max-width:600px;" data-ui>
+            <h3>Generate MCP config</h3>
+            <div class="seg-group" role="tablist" aria-label="Target AI agent">
+              <button type="button" class="seg-btn active" data-mcp-agent="claude">Claude Code</button>
+              <button type="button" class="seg-btn" data-mcp-agent="hermes">Hermes</button>
+              <button type="button" class="seg-btn" data-mcp-agent="antigravity">Antigravity</button>
+            </div>
+            <label class="field-label" for="mcp-bin-path">Binary path</label>
+            <input id="mcp-bin-path" class="field-input" type="text" value="mcudeck" />
+            <p id="mcp-file-hint" class="field-label">Add to ~/.claude.json</p>
+            <pre class="mcp-preview"><code id="mcp-config-preview"></code></pre>
+            <button type="button" class="btn" data-copy-target="mcp-config-preview">Copy MCP config</button>
+          </div>
+        </article>
+
+        <article class="doc-block" id="claude-code">
+          <h2>Claude Code</h2>
+          <p>Add mcudeck under mcpServers in ~/.claude.json (or $CLAUDE_CONFIG_DIR/.claude.json if you store Claude Code config on a secondary drive), then start a new session.</p>
+          <div class="code-card">
+            <pre><code id="a-claude">{
+  "mcpServers": {
+    "mcudeck": {
+      "command": "mcudeck",
+      "args": ["mcp"]
+    }
+  }
+}</code></pre>
+            <button type="button" class="copy-btn" data-copy-target="a-claude">Copy</button>
+          </div>
+        </article>
+
+        <article class="doc-block" id="hermes">
+          <h2>Hermes Agent</h2>
+          <p>Add mcudeck under mcp_servers in ~/.hermes/config.yaml and restart Hermes or start a fresh session.</p>
+          <div class="code-card">
+            <pre><code id="a-hermes">mcp_servers:
+  mcudeck:
+    command: mcudeck
+    args:
+      - mcp</code></pre>
+            <button type="button" class="copy-btn" data-copy-target="a-hermes">Copy</button>
+          </div>
+        </article>
+
+        <article class="doc-block" id="antigravity">
+          <h2>Antigravity CLI</h2>
+          <p>Register mcudeck inside ~/.gemini/config/mcp_config.json under mcpServers. Antigravity loads the server automatically on the next session.</p>
+          <div class="code-card">
+            <pre><code id="a-agy">{
+  "mcpServers": {
+    "mcudeck": {
+      "command": "mcudeck",
+      "args": ["mcp"]
+    }
+  }
+}</code></pre>
+            <button type="button" class="copy-btn" data-copy-target="a-agy">Copy</button>
+          </div>
+        </article>
+
+        <article class="doc-block" id="tools">
+          <h2>Exposed MCP tools</h2>
+          <p>Every tool returns structured JSON text inside standard MCP content blocks with isError set accurately on failure.</p>
+          <table class="spec-table">
+            <thead>
+              <tr>
+                <th>Tool</th>
+                <th>Arguments</th>
+                <th>Behavior</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>scan_devices</td>
+                <td>none</td>
+                <td>Lists /dev/ttyUSB* and /dev/ttyACM* ports, VID:PID chip hints, and rw permissions.</td>
+              </tr>
+              <tr>
+                <td>doctor</td>
+                <td>none</td>
+                <td>Checks dialout/uucp membership, NixOS hints, and installed toolchains.</td>
+              </tr>
+              <tr>
+                <td>read_serial</td>
+                <td>port, baud, lines, timeout_secs</td>
+                <td>Reads bounded lines from a port (or "auto") without blocking indefinitely.</td>
+              </tr>
+              <tr>
+                <td>send_serial</td>
+                <td>port, data, baud, wait_lines, timeout_secs</td>
+                <td>Writes a newline-terminated command and captures response lines.</td>
+              </tr>
+              <tr>
+                <td>compile_and_flash</td>
+                <td>sketch_dir, fqbn, flash, port</td>
+                <td>Runs arduino-cli compile and optionally uploads to the resolved port.</td>
+              </tr>
+            </tbody>
+          </table>
+        </article>
+
+        <article class="doc-block" id="prompts">
+          <h2>Prompts that work right away</h2>
+          <div class="code-card">
+            <pre><code id="a-p1">Use mcudeck to scan connected boards, check dialout permissions, and tell me which port my ESP32 is on.</code></pre>
+            <button type="button" class="copy-btn" data-copy-target="a-p1">Copy</button>
+          </div>
+          <div class="code-card">
+            <pre><code id="a-p2">Send STATUS to /dev/pts/6 via mcudeck, read 5 lines of sensor telemetry, and check if the payload format matches our parser.</code></pre>
+            <button type="button" class="copy-btn" data-copy-target="a-p2">Copy</button>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+    <div class="footer-board">
+      <div class="f-tile f-statement">
+        <p>Five deterministic MCP tools for hardware debugging.</p>
+        <span class="f-legal">MIT License · Arya Khaslana</span>
+      </div>
+      <div class="f-tile f-nav">
+        <ul>
+          <li><a href="./index.html">Overview</a></li>
+          <li><a href="./setup.html">Setup &amp; NixOS</a></li>
+          <li><a href="./agents.html">Agents &amp; MCP</a></li>
+          <li><a href="./commands.html">CLI Reference</a></li>
+        </ul>
+      </div>
+      <div class="f-tile f-time">
+        <span class="f-time-city">Sidoarjo, ID</span>
+        <span id="local-time" class="f-time-val">WIB</span>
+      </div>
+      <div class="f-tile f-contact">
+        <span class="f-legal">Repository</span>
+        <a href="https://github.com/AryaKhaslana/mcudeck">github.com/AryaKhaslana/mcudeck</a>
+      </div>
+      <div class="f-tile f-wordmark">
+        <span>mcudeck</span>
+      </div>
+      <a class="f-tile f-invite" href="./commands.html">
+        <span>Open CLI reference</span>
+        <svg class="f-arrow" width="44" height="44" viewBox="0 0 44 44" fill="none" aria-hidden="true">
+          <path d="M10 34L34 10M34 10H14M34 10V30" stroke="currentColor" stroke-width="4" stroke-linecap="square" />
+        </svg>
+      </a>
+    </div>
+    </div>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>

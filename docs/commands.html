@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CLI Reference · MCUDeck</title>
+  <meta name="description" content="Complete MCUDeck CLI reference: scan, doctor, sim, read, send, build, flash, and mcp." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap nav-row">
+      <a class="wordmark" href="./index.html">mcudeck</a>
+      <nav aria-label="Primary">
+        <ul class="nav-links">
+          <li><a href="./setup.html">Setup</a></li>
+          <li><a href="./agents.html">Agents</a></li>
+          <li><a href="./commands.html" aria-current="page">CLI</a></li>
+        </ul>
+      </nav>
+      <a class="btn" href="./setup.html">Install</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="doc-hero">
+      <div class="wrap">
+        <h1>Every command, flag, and exit behavior.</h1>
+        <p>All subcommands return non-zero on error, support --json for scripting where structured output applies, and default to 115200 baud 8N1.</p>
+      </div>
+    </section>
+
+    <section class="wrap doc-layout">
+      <aside class="doc-toc" aria-label="Commands">
+        <ul>
+          <li><a href="#summary">Command table</a></li>
+          <li><a href="#simulator">Virtual simulator workflow</a></li>
+          <li><a href="#vidpid">Recognized USB VID:PID table</a></li>
+          <li><a href="#playground">Interactive simulator</a></li>
+        </ul>
+      </aside>
+
+      <div class="doc-body">
+        <article class="doc-block" id="summary">
+          <h2>Command table</h2>
+          <table class="spec-table">
+            <thead>
+              <tr>
+                <th>Command</th>
+                <th>Flags</th>
+                <th>Purpose</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>mcudeck scan</td>
+                <td>--json</td>
+                <td>Enumerate /dev/ttyUSB* and /dev/ttyACM* devices with VID:PID hints and rw checks.</td>
+              </tr>
+              <tr>
+                <td>mcudeck doctor</td>
+                <td>--json</td>
+                <td>Inspect dialout/uucp groups, arduino-cli/esptool/pio/espflash, and connected boards.</td>
+              </tr>
+              <tr>
+                <td>mcudeck sim</td>
+                <td>--scenario sensor|echo --interval-ms 500</td>
+                <td>Spawn a virtual PTY microcontroller at /dev/pts/N. Keep running in terminal 1 while testing.</td>
+              </tr>
+              <tr>
+                <td>mcudeck read</td>
+                <td>&lt;PORT|auto&gt; --baud 115200 --lines 15 --timeout 3 --json</td>
+                <td>Read bounded lines from hardware serial or a virtual PTY.</td>
+              </tr>
+              <tr>
+                <td>mcudeck send</td>
+                <td>&lt;PORT|auto&gt; &lt;DATA&gt; --baud 115200 --wait-lines 5 --timeout 2 --json</td>
+                <td>Send a command string and capture response lines.</td>
+              </tr>
+              <tr>
+                <td>mcudeck build</td>
+                <td>&lt;SKETCH_DIR&gt; --fqbn &lt;FQBN&gt;</td>
+                <td>Compile an Arduino or ESP32 sketch via arduino-cli.</td>
+              </tr>
+              <tr>
+                <td>mcudeck flash</td>
+                <td>&lt;SKETCH_DIR&gt; --fqbn &lt;FQBN&gt; --port auto</td>
+                <td>Compile and upload firmware to the resolved USB serial port.</td>
+              </tr>
+              <tr>
+                <td>mcudeck mcp</td>
+                <td>none</td>
+                <td>Start the JSON-RPC 2.0 MCP server on stdin/stdout.</td>
+              </tr>
+            </tbody>
+          </table>
+        </article>
+
+        <article class="doc-block" id="simulator">
+          <h2>Two-terminal virtual simulator test</h2>
+          <p>Leave mcudeck sim running in the first terminal (pressing Ctrl+C closes the virtual /dev/pts device, just like unplugging USB). Send commands from the second terminal.</p>
+          <div class="code-card">
+            <pre><code id="c-sim1"># Terminal 1: keep this running
+mcudeck sim --scenario sensor</code></pre>
+            <button type="button" class="copy-btn" data-copy-target="c-sim1">Copy</button>
+          </div>
+          <div class="code-card">
+            <pre><code id="c-sim2"># Terminal 2: replace /dev/pts/6 with the path printed in Terminal 1
+mcudeck send /dev/pts/6 PING
+mcudeck send /dev/pts/6 STATUS
+mcudeck read /dev/pts/6 --lines 4</code></pre>
+            <button type="button" class="copy-btn" data-copy-target="c-sim2">Copy</button>
+          </div>
+        </article>
+
+        <article class="doc-block" id="vidpid">
+          <h2>Recognized USB VID:PID hardware</h2>
+          <table class="spec-table">
+            <thead>
+              <tr>
+                <th>VID:PID</th>
+                <th>Detected hardware</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>1a86:7523</td><td>WCH CH340 (ESP32 / Arduino clone)</td></tr>
+              <tr><td>1a86:55d4</td><td>WCH CH9102 (ESP32 / ESP32-C3)</td></tr>
+              <tr><td>10c4:ea60</td><td>Silicon Labs CP2102/CP2104 (ESP32 / NodeMCU)</td></tr>
+              <tr><td>0403:6001 / 6015</td><td>FTDI FT232R / FT231X USB-UART</td></tr>
+              <tr><td>303a:1001 / 0002</td><td>Espressif ESP32-S3 / C3 / C6 / S2 Native USB</td></tr>
+              <tr><td>2341:0043 / 0042 / 8036</td><td>Official Arduino Uno, Mega 2560, Leonardo</td></tr>
+              <tr><td>2e8a:0005 / 000a</td><td>Raspberry Pi Pico (RP2040)</td></tr>
+              <tr><td>0483:374b / 374e</td><td>STMicroelectronics ST-Link VCP</td></tr>
+            </tbody>
+          </table>
+        </article>
+
+        <article class="doc-block" id="playground">
+          <h2>Try the virtual serial responses</h2>
+          <div class="ui-panel" data-ui>
+            <div class="ui-bar">
+              <span id="sim-port-label" class="ui-bar-title">mcudeck sim · Virtual PTY</span>
+              <span id="sim-meta" class="ui-bar-meta">/dev/pts/6 · 115200 bps</span>
+            </div>
+            <div class="ui-body">
+              <pre id="sim-log" class="sim-log" aria-live="polite"><code># Send PING, STATUS, RESET, or start the sensor stream
+$MCUDECK,ENC=124.80m,SPD=0.79m/s,TENS=389.2kgf,TICK=12</code></pre>
+              <div class="sim-controls">
+                <button type="button" class="sim-cmd-btn" data-sim-cmd="PING">PING</button>
+                <button type="button" class="sim-cmd-btn" data-sim-cmd="STATUS">STATUS</button>
+                <button type="button" class="sim-cmd-btn" data-sim-cmd="RESET">RESET</button>
+                <button type="button" id="sim-stream-toggle" class="sim-cmd-btn">Stream sensor</button>
+                <input id="sim-input" class="sim-input" type="text" placeholder="Custom command + Enter" aria-label="Custom serial command" />
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+    <div class="footer-board">
+      <div class="f-tile f-statement">
+        <p>One 585 KB binary for terminal and agent serial work.</p>
+        <span class="f-legal">MIT License · Arya Khaslana</span>
+      </div>
+      <div class="f-tile f-nav">
+        <ul>
+          <li><a href="./index.html">Overview</a></li>
+          <li><a href="./setup.html">Setup &amp; NixOS</a></li>
+          <li><a href="./agents.html">Agents &amp; MCP</a></li>
+          <li><a href="./commands.html">CLI Reference</a></li>
+        </ul>
+      </div>
+      <div class="f-tile f-time">
+        <span class="f-time-city">Sidoarjo, ID</span>
+        <span id="local-time" class="f-time-val">WIB</span>
+      </div>
+      <div class="f-tile f-contact">
+        <span class="f-legal">Repository</span>
+        <a href="https://github.com/AryaKhaslana/mcudeck">github.com/AryaKhaslana/mcudeck</a>
+      </div>
+      <div class="f-tile f-wordmark">
+        <span>mcudeck</span>
+      </div>
+      <a class="f-tile f-invite" href="https://github.com/AryaKhaslana/mcudeck">
+        <span>View source on GitHub</span>
+        <svg class="f-arrow" width="44" height="44" viewBox="0 0 44 44" fill="none" aria-hidden="true">
+          <path d="M10 34L34 10M34 10H14M34 10V30" stroke="currentColor" stroke-width="4" stroke-linecap="square" />
+        </svg>
+      </a>
+    </div>
+    </div>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>

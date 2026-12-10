@@ -97,6 +97,9 @@ mcudeck/
 └── flake.nix          # Reproducible Nix package + devShell
 ```
 
+## Documentation Site (`docs/`)
+A multi-page static documentation site lives in [`docs/`](./docs) (`index.html`, `setup.html`, `agents.html`, `commands.html`) with an interactive virtual serial workbench and MCP config builder. Enable **GitHub Pages** (`Settings -> Pages -> Branch: main /docs`) to publish it directly.
+
 ## Development & Verification
 ```bash
 nix develop --command cargo test
