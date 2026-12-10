@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Setup &amp; NixOS · MCUDeck</title>
-  <meta name="description" content="Install MCUDeck with Nix Flakes or Cargo, configure Linux dialout serial permissions, and verify your environment with mcudeck doctor." />
+  <meta name="description" content="Install MCUDeck automatically with an AI prompt, or manually with Nix Flakes and Cargo. Includes NixOS and Ubuntu USB serial permission guides." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600&display=swap" rel="stylesheet" />
@@ -16,85 +16,130 @@
       <a class="wordmark" href="./index.html">mcudeck</a>
       <nav aria-label="Primary">
         <ul class="nav-links">
-          <li><a href="./setup.html" aria-current="page">Setup</a></li>
-          <li><a href="./agents.html">Agents</a></li>
-          <li><a href="./commands.html">CLI</a></li>
+          <li><a href="./setup.html" aria-current="page" data-i18n="nav.setup">Setup</a></li>
+          <li><a href="./agents.html" data-i18n="nav.agents">Agents</a></li>
+          <li><a href="./commands.html" data-i18n="nav.cli">CLI</a></li>
         </ul>
       </nav>
-      <a class="btn" href="./agents.html">MCP setup</a>
+      <div class="nav-right">
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn active" data-lang-btn="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-lang-btn="id" aria-pressed="false">ID</button>
+        </div>
+        <a class="btn nav-cta-desktop" href="./agents.html" data-i18n="nav.mcp">MCP setup</a>
+      </div>
     </div>
   </header>
 
   <main>
     <section class="doc-hero">
       <div class="wrap">
-        <h1>Install and configure serial ports.</h1>
-        <p>Build MCUDeck in under a minute with Nix Flakes or Cargo, grant dialout access on NixOS or Ubuntu, and confirm everything with mcudeck doctor.</p>
+        <h1 data-i18n="setup.h1">Install and configure serial ports.</h1>
+        <p data-i18n="setup.lead">Two ways to start: paste one prompt and let your AI install everything, or follow the five-minute manual steps below.</p>
       </div>
     </section>
 
     <section class="wrap doc-layout">
       <aside class="doc-toc" aria-label="On this page">
         <ul>
-          <li><a href="#nix-run">Run with Nix Flakes</a></li>
-          <li><a href="#from-source">Build from source</a></li>
-          <li><a href="#nixos-dialout">NixOS dialout permissions</a></li>
-          <li><a href="#linux-udev">Ubuntu / Arch permissions</a></li>
-          <li><a href="#verify-doctor">Verify with doctor</a></li>
+          <li><a href="#ai-setup" data-i18n="setup.toc.ai">Auto-setup with AI</a></li>
+          <li><a href="#nix-run" data-i18n="setup.toc.nix">Run with Nix Flakes</a></li>
+          <li><a href="#from-source" data-i18n="setup.toc.src">Build from source</a></li>
+          <li><a href="#nixos-dialout" data-i18n="setup.toc.nixos">NixOS permissions</a></li>
+          <li><a href="#linux-udev" data-i18n="setup.toc.linux">Ubuntu / Arch permissions</a></li>
+          <li><a href="#verify-doctor" data-i18n="setup.toc.verify">Verify with doctor</a></li>
         </ul>
       </aside>
 
       <div class="doc-body">
+        <article class="doc-block" id="ai-setup">
+          <h2 data-i18n="setup.ai.h">Fastest way: let your AI install MCUDeck</h2>
+          <p data-i18n="setup.ai.p">Not sure where config files live? Pick your OS and AI agent below, copy the prompt, and paste it straight into your AI chat. It handles installation, permission checks, MCP wiring, and a live simulator test.</p>
+
+          <div class="mcp-dialog" style="margin-left:0; max-width:640px;" data-ui>
+            <div class="mode-tabs" role="tablist" aria-label="Setup mode">
+              <button type="button" class="seg-btn active" data-builder-mode="prompt" data-i18n="cta.tab.prompt">AI setup prompt</button>
+              <button type="button" class="seg-btn" data-builder-mode="config" data-i18n="cta.tab.config">Manual MCP config</button>
+            </div>
+
+            <div id="builder-os-wrap">
+              <span class="field-label" data-i18n="cta.os">Your operating system</span>
+              <div class="seg-group" role="group" aria-label="Operating system">
+                <button type="button" class="seg-btn active" data-builder-os="nixos">NixOS</button>
+                <button type="button" class="seg-btn" data-builder-os="ubuntu">Ubuntu</button>
+                <button type="button" class="seg-btn" data-builder-os="arch">Arch</button>
+              </div>
+            </div>
+
+            <span class="field-label" data-i18n="cta.agent">Your AI agent</span>
+            <div class="seg-group" role="group" aria-label="Target AI agent">
+              <button type="button" class="seg-btn active" data-mcp-agent="claude">Claude Code</button>
+              <button type="button" class="seg-btn" data-mcp-agent="hermes">Hermes</button>
+              <button type="button" class="seg-btn" data-mcp-agent="antigravity">Antigravity</button>
+            </div>
+
+            <div id="builder-bin-wrap" hidden>
+              <label class="field-label" for="mcp-bin-path" data-i18n="cta.bin">Binary path (or mcudeck if on PATH)</label>
+              <input id="mcp-bin-path" class="field-input" type="text" value="mcudeck" />
+            </div>
+
+            <p id="mcp-file-hint" class="field-label">Paste this prompt into your AI chat:</p>
+            <pre class="mcp-preview"><code id="mcp-config-preview"></code></pre>
+
+            <button type="button" id="builder-copy-btn" class="btn" data-copy-target="mcp-config-preview" data-i18n="cta.copy.prompt">Copy setup prompt for AI</button>
+          </div>
+        </article>
+
         <article class="doc-block" id="nix-run">
-          <h2>Run directly with Nix Flakes</h2>
-          <p>The flake exports both packages.default and devShells.default. No C libraries are required during compilation.</p>
+          <h2 data-i18n="setup.nix.h">Option 1: Run directly with Nix Flakes</h2>
+          <p data-i18n="setup.nix.p">If you use NixOS or Nix with flakes enabled, test MCUDeck immediately without cloning the repo.</p>
           <div class="code-card">
             <pre><code id="s-nix">nix run github:AryaKhaslana/mcudeck -- doctor
 nix run github:AryaKhaslana/mcudeck -- scan</code></pre>
-            <button type="button" class="copy-btn" data-copy-target="s-nix">Copy</button>
+            <button type="button" class="copy-btn" data-copy-target="s-nix" data-i18n="copy">Copy</button>
           </div>
         </article>
 
         <article class="doc-block" id="from-source">
-          <h2>Build from source and put on PATH</h2>
-          <p>Clone the repository, build the stripped release binary (585 KB), and symlink it into ~/.local/bin so your shell and AI agents resolve mcudeck automatically.</p>
+          <h2 data-i18n="setup.src.h">Option 2: Build from source and add to PATH</h2>
+          <p data-i18n="setup.src.p">Clone the repo, compile the 585 KB release binary, and symlink it to ~/.local/bin so terminals and AI agents find mcudeck from any folder.</p>
           <div class="code-card">
             <pre><code id="s-build">git clone https://github.com/AryaKhaslana/mcudeck.git
 cd mcudeck
 nix develop --command cargo build --release
 ln -sf "$PWD/target/release/mcudeck" ~/.local/bin/mcudeck</code></pre>
-            <button type="button" class="copy-btn" data-copy-target="s-build">Copy</button>
+            <button type="button" class="copy-btn" data-copy-target="s-build" data-i18n="copy">Copy</button>
           </div>
         </article>
 
         <article class="doc-block" id="nixos-dialout">
-          <h2>Fix serial permissions on NixOS</h2>
-          <p>USB-UART adapters (CH340, CP2102, FTDI, ESP32-S3) appear as /dev/ttyUSB0 or /dev/ttyACM0 owned by group dialout. Add dialout to your user in /etc/nixos/configuration.nix, rebuild, and log out and back in.</p>
+          <h2 data-i18n="setup.nixos.h">Grant USB serial access on NixOS</h2>
+          <p data-i18n="setup.nixos.p">Linux blocks normal users from opening /dev/ttyUSB0 or /dev/ttyACM0 until you join the dialout group. Add dialout in /etc/nixos/configuration.nix, rebuild, and log back in.</p>
           <div class="code-card">
             <pre><code id="s-nixos">users.users.&lt;your-user&gt;.extraGroups = [ "wheel" "networkmanager" "dialout" ];
 
 # Optional: add arduino-cli if you want mcudeck build / flash
 environment.systemPackages = with pkgs; [ arduino-cli ];</code></pre>
-            <button type="button" class="copy-btn" data-copy-target="s-nixos">Copy</button>
+            <button type="button" class="copy-btn" data-copy-target="s-nixos" data-i18n="copy">Copy</button>
           </div>
         </article>
 
         <article class="doc-block" id="linux-udev">
-          <h2>Fix serial permissions on Ubuntu, Debian, or Arch</h2>
-          <p>On Debian/Ubuntu add yourself to dialout; on Arch add yourself to uucp. Re-login for group membership to take effect.</p>
+          <h2 data-i18n="setup.linux.h">Grant USB serial access on Ubuntu, Debian, or Arch</h2>
+          <p data-i18n="setup.linux.p">Run one usermod command, then log out and log back in for the group change to apply.</p>
           <div class="code-card">
             <pre><code id="s-linux"># Debian / Ubuntu
 sudo usermod -aG dialout "$USER"
 
 # Arch Linux
 sudo usermod -aG uucp "$USER"</code></pre>
-            <button type="button" class="copy-btn" data-copy-target="s-linux">Copy</button>
+            <button type="button" class="copy-btn" data-copy-target="s-linux" data-i18n="copy">Copy</button>
           </div>
         </article>
 
         <article class="doc-block" id="verify-doctor">
-          <h2>Verify setup with mcudeck doctor</h2>
-          <p>Run doctor after rebuilding or plugging in a board. When Serial permission group prints OK and your board shows rw ok under mcudeck scan, you are ready to wire MCP.</p>
+          <h2 data-i18n="setup.ver.h">Verify everything with mcudeck doctor</h2>
+          <p data-i18n="setup.ver.p">When Serial permission group prints OK and mcudeck scan shows rw ok next to your board, hardware access is ready.</p>
           <div class="ui-panel" data-ui>
             <img src="./assets/cap-doctor.png" alt="mcudeck doctor output verifying dialout group and toolchains" width="920" height="480" loading="lazy" />
           </div>
@@ -105,40 +150,41 @@ sudo usermod -aG uucp "$USER"</code></pre>
 
   <footer class="site-footer">
     <div class="wrap">
-    <div class="footer-board">
-      <div class="f-tile f-statement">
-        <p>Next step: connect MCUDeck to Claude Code, Hermes, or Antigravity.</p>
-        <span class="f-legal">MIT License · Arya Khaslana</span>
+      <div class="footer-board">
+        <div class="f-tile f-statement">
+          <p data-i18n="foot.stmt">Serial tools for terminal engineers and AI agents.</p>
+          <span class="f-legal">MIT License · Arya Khaslana</span>
+        </div>
+        <div class="f-tile f-nav">
+          <ul>
+            <li><a href="./index.html" data-i18n="foot.nav.home">Overview</a></li>
+            <li><a href="./setup.html" data-i18n="foot.nav.setup">Setup &amp; NixOS</a></li>
+            <li><a href="./agents.html" data-i18n="foot.nav.agents">Agents &amp; MCP</a></li>
+            <li><a href="./commands.html" data-i18n="foot.nav.cli">CLI Reference</a></li>
+          </ul>
+        </div>
+        <div class="f-tile f-time">
+          <span class="f-time-city">Sidoarjo, ID</span>
+          <span id="local-time" class="f-time-val">WIB</span>
+        </div>
+        <div class="f-tile f-contact">
+          <span class="f-legal" data-i18n="foot.repo">Repository</span>
+          <a href="https://github.com/AryaKhaslana/mcudeck">github.com/AryaKhaslana/mcudeck</a>
+        </div>
+        <div class="f-tile f-wordmark">
+          <span>mcudeck</span>
+        </div>
+        <a class="f-tile f-invite" href="./agents.html">
+          <span data-i18n="foot.invite.setup">Connect AI agents</span>
+          <svg class="f-arrow" width="44" height="44" viewBox="0 0 44 44" fill="none" aria-hidden="true">
+            <path d="M10 34L34 10M34 10H14M34 10V30" stroke="currentColor" stroke-width="4" stroke-linecap="square" />
+          </svg>
+        </a>
       </div>
-      <div class="f-tile f-nav">
-        <ul>
-          <li><a href="./index.html">Overview</a></li>
-          <li><a href="./setup.html">Setup &amp; NixOS</a></li>
-          <li><a href="./agents.html">Agents &amp; MCP</a></li>
-          <li><a href="./commands.html">CLI Reference</a></li>
-        </ul>
-      </div>
-      <div class="f-tile f-time">
-        <span class="f-time-city">Sidoarjo, ID</span>
-        <span id="local-time" class="f-time-val">WIB</span>
-      </div>
-      <div class="f-tile f-contact">
-        <span class="f-legal">Repository</span>
-        <a href="https://github.com/AryaKhaslana/mcudeck">github.com/AryaKhaslana/mcudeck</a>
-      </div>
-      <div class="f-tile f-wordmark">
-        <span>mcudeck</span>
-      </div>
-      <a class="f-tile f-invite" href="./agents.html">
-        <span>Connect AI agents</span>
-        <svg class="f-arrow" width="44" height="44" viewBox="0 0 44 44" fill="none" aria-hidden="true">
-          <path d="M10 34L34 10M34 10H14M34 10V30" stroke="currentColor" stroke-width="4" stroke-linecap="square" />
-        </svg>
-      </a>
-    </div>
     </div>
   </footer>
 
+  <script src="./i18n.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

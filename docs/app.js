@@ -1,4 +1,55 @@
 (() => {
+  const DICT = window.MCUDECK_I18N || { en: {}, id: {} };
+
+  // 0. Language state (URL ?lang=id|en > localStorage > default 'en')
+  const urlLang = new URLSearchParams(window.location.search).get("lang");
+  let currentLang =
+    urlLang === "id" || urlLang === "en"
+      ? urlLang
+      : localStorage.getItem("mcudeck_lang") === "id"
+        ? "id"
+        : "en";
+
+  function t(key) {
+    return (DICT[currentLang] && DICT[currentLang][key]) || (DICT.en && DICT.en[key]) || key;
+  }
+
+  function applyLanguage(lang) {
+    currentLang = lang === "id" ? "id" : "en";
+    localStorage.setItem("mcudeck_lang", currentLang);
+    document.documentElement.lang = currentLang;
+
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      const key = el.getAttribute("data-i18n");
+      if (key) el.textContent = t(key);
+    });
+
+    document.querySelectorAll("[data-i18n-html]").forEach((el) => {
+      const key = el.getAttribute("data-i18n-html");
+      if (key) el.innerHTML = t(key);
+    });
+
+    document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+      const key = el.getAttribute("data-i18n-placeholder");
+      if (key) el.setAttribute("placeholder", t(key));
+    });
+
+    document.querySelectorAll("[data-lang-btn]").forEach((btn) => {
+      const isMatch = btn.getAttribute("data-lang-btn") === currentLang;
+      btn.classList.toggle("active", isMatch);
+      btn.setAttribute("aria-pressed", isMatch ? "true" : "false");
+    });
+
+    renderBuilder();
+    updateStreamBtnLabel();
+  }
+
+  document.querySelectorAll("[data-lang-btn]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      applyLanguage(btn.getAttribute("data-lang-btn") || "en");
+    });
+  });
+
   // 1. Scroll reveal observer
   const reveals = document.querySelectorAll(".reveal");
   if ("IntersectionObserver" in window && reveals.length > 0) {
@@ -11,7 +62,7 @@
           }
         }
       },
-      { threshold: 0.12 }
+      { threshold: 0.1 }
     );
     reveals.forEach((el) => io.observe(el));
   } else {
@@ -28,12 +79,13 @@
       try {
         await navigator.clipboard.writeText(text);
         const orig = btn.textContent;
-        btn.textContent = "Copied";
+        btn.textContent = t("copied");
         setTimeout(() => {
-          btn.textContent = orig;
+          const i18nKey = btn.getAttribute("data-i18n");
+          btn.textContent = i18nKey ? t(i18nKey) : orig;
         }, 1400);
       } catch {
-        btn.textContent = "Select text";
+        btn.textContent = "Ctrl+C";
       }
     });
   });
@@ -72,13 +124,13 @@
   document.getElementById("chip-board")?.addEventListener("click", () => {
     boardIdx = (boardIdx + 1) % boards.length;
     syncHeroState();
-    appendSimLine(`# Switched board profile -> ${boards[boardIdx].hint} [${boards[boardIdx].vidpid}]`);
+    appendSimLine(`# Switched board -> ${boards[boardIdx].hint} [${boards[boardIdx].vidpid}]`);
   });
 
   document.getElementById("chip-baud")?.addEventListener("click", () => {
     baudIdx = (baudIdx + 1) % bauds.length;
     syncHeroState();
-    appendSimLine(`# termios configured -> ${bauds[baudIdx]} baud raw 8N1`);
+    appendSimLine(`# termios baud -> ${bauds[baudIdx]} bps raw 8N1`);
   });
 
   document.getElementById("chip-mode")?.addEventListener("click", () => {
@@ -91,7 +143,7 @@
     );
   });
 
-  // 4. Interactive Virtual MCU Simulator console (landing + commands page)
+  // 4. Interactive Virtual MCU Simulator console
   const simLog = document.getElementById("sim-log");
   const simInput = document.getElementById("sim-input");
   const simStreamToggle = document.getElementById("sim-stream-toggle");
@@ -99,6 +151,11 @@
   let payout = 124.8;
   let streaming = false;
   let timer = null;
+
+  function updateStreamBtnLabel() {
+    if (!simStreamToggle) return;
+    simStreamToggle.textContent = streaming ? t("sim.pause") : t("sim.stream");
+  }
 
   function appendSimLine(line) {
     if (!simLog) return;
@@ -143,7 +200,7 @@
 
   simStreamToggle?.addEventListener("click", () => {
     streaming = !streaming;
-    simStreamToggle.textContent = streaming ? "Pause stream" : "Stream sensor";
+    updateStreamBtnLabel();
     if (streaming) {
       timer = setInterval(() => {
         tick += 1;
@@ -162,28 +219,111 @@
 
   syncHeroState();
 
-  // 5. Interactive MCP Config Builder (CTA dialog + Agents page)
-  const mcpAgentBtns = document.querySelectorAll("[data-mcp-agent]");
+  // 5. Dual-Mode Builder: AI Auto-Setup Prompt + Manual MCP Config
+  const modeBtns = document.querySelectorAll("[data-builder-mode]");
+  const osBtns = document.querySelectorAll("[data-builder-os]");
+  const agentBtns = document.querySelectorAll("[data-mcp-agent]");
+  const osGroupWrap = document.getElementById("builder-os-wrap");
+  const binGroupWrap = document.getElementById("builder-bin-wrap");
   const mcpBinInput = document.getElementById("mcp-bin-path");
   const mcpPreview = document.getElementById("mcp-config-preview");
   const mcpFileHint = document.getElementById("mcp-file-hint");
+  const builderCopyBtn = document.getElementById("builder-copy-btn");
+
+  let builderMode = "prompt"; // default to novice-friendly AI Auto-Setup Prompt!
+  let activeOs = "nixos";
   let activeAgent = "claude";
 
-  function renderMcpSnippet() {
+  function buildPromptText() {
+    const agentNames = { claude: "Claude Code", hermes: "Hermes Agent", antigravity: "Antigravity CLI" };
+    const agentConfigs = {
+      claude: "~/.claude.json (or $CLAUDE_CONFIG_DIR/.claude.json) under mcpServers",
+      hermes: "~/.hermes/config.yaml under mcp_servers",
+      antigravity: "~/.gemini/config/mcp_config.json under mcpServers",
+    };
+    const osStepsEn = {
+      nixos: "Use `nix develop --command cargo build --release` (or `nix build`) and check if my user is in the `dialout` group in /etc/nixos/configuration.nix (ask before editing system files).",
+      ubuntu: "Build with `cargo build --release` and check if my user is in the `dialout` group (show me `sudo usermod -aG dialout $USER` if missing).",
+      arch: "Build with `cargo build --release` and check if my user is in the `uucp` group (show me `sudo usermod -aG uucp $USER` if missing).",
+    };
+    const osStepsId = {
+      nixos: "Build pakai `nix develop --command cargo build --release`, lalu cek apakah user saya sudah masuk grup `dialout` di /etc/nixos/configuration.nix (tanya dulu sebelum ubah file sistem).",
+      ubuntu: "Build pakai `cargo build --release`, lalu cek apakah user saya sudah masuk grup `dialout` (kasih perintah `sudo usermod -aG dialout $USER` kalau belum).",
+      arch: "Build pakai `cargo build --release`, lalu cek apakah user saya sudah masuk grup `uucp` (kasih perintah `sudo usermod -aG uucp $USER` kalau belum).",
+    };
+
+    if (currentLang === "id") {
+      return (
+        `Tolong bantu saya install dan setup MCUDeck (https://github.com/AryaKhaslana/mcudeck) untuk ${agentNames[activeAgent]}:\n` +
+        `1. Clone repo mcudeck dan build binary release. ${osStepsId[activeOs]}\n` +
+        `2. Buat symlink binary target/release/mcudeck ke ~/.local/bin/mcudeck.\n` +
+        `3. Jalankan \`mcudeck doctor\` dan jelaskan singkat kalau ada izin serial yang masih kurang.\n` +
+        `4. Daftarkan MCP server mcudeck (\`command: ~/.local/bin/mcudeck\`, \`args: ["mcp"]\`) ke ${agentConfigs[activeAgent]}.\n` +
+        `5. Tes cepat dengan \`mcudeck sim\` + \`mcudeck send <pts> PING\` sampai keluar PONG, lalu laporkan hasilnya.`
+      );
+    }
+
+    return (
+      `Please install and set up MCUDeck (https://github.com/AryaKhaslana/mcudeck) for ${agentNames[activeAgent]}:\n` +
+      `1. Clone the repository and build the release binary. ${osStepsEn[activeOs]}\n` +
+      `2. Symlink target/release/mcudeck to ~/.local/bin/mcudeck.\n` +
+      `3. Run \`mcudeck doctor\` and tell me clearly if any serial permission or toolchain is missing.\n` +
+      `4. Register the mcudeck MCP server (\`command: ~/.local/bin/mcudeck\`, \`args: ["mcp"]\`) in ${agentConfigs[activeAgent]}.\n` +
+      `5. Verify with \`mcudeck sim\` and \`mcudeck send <pts> PING\` until PONG returns, then summarize the status.`
+    );
+  }
+
+  function renderBuilder() {
     if (!mcpPreview) return;
+
+    if (osGroupWrap) osGroupWrap.hidden = builderMode !== "prompt";
+    if (binGroupWrap) binGroupWrap.hidden = builderMode !== "config";
+
+    if (builderCopyBtn) {
+      const k = builderMode === "prompt" ? "cta.copy.prompt" : "cta.copy.config";
+      builderCopyBtn.setAttribute("data-i18n", k);
+      builderCopyBtn.textContent = t(k);
+    }
+
+    if (builderMode === "prompt") {
+      if (mcpFileHint) {
+        mcpFileHint.textContent =
+          currentLang === "id"
+            ? "Paste prompt ini ke chat AI kamu, lalu biarkan AI mengerjakan semuanya:"
+            : "Paste this prompt into your AI chat and let it set everything up:";
+      }
+      mcpPreview.textContent = buildPromptText();
+      return;
+    }
+
     const bin = (mcpBinInput?.value || "mcudeck").trim() || "mcudeck";
     if (activeAgent === "hermes") {
-      if (mcpFileHint) mcpFileHint.textContent = "Add to ~/.hermes/config.yaml";
+      if (mcpFileHint) {
+        mcpFileHint.textContent =
+          currentLang === "id"
+            ? "Tempel ke ~/.hermes/config.yaml"
+            : "Add to ~/.hermes/config.yaml";
+      }
       mcpPreview.textContent = `mcp_servers:\n  mcudeck:\n    command: ${bin}\n    args:\n      - mcp`;
     } else if (activeAgent === "antigravity") {
-      if (mcpFileHint) mcpFileHint.textContent = "Add to ~/.gemini/config/mcp_config.json";
+      if (mcpFileHint) {
+        mcpFileHint.textContent =
+          currentLang === "id"
+            ? "Tempel ke ~/.gemini/config/mcp_config.json"
+            : "Add to ~/.gemini/config/mcp_config.json";
+      }
       mcpPreview.textContent = JSON.stringify(
         { mcpServers: { mcudeck: { command: bin, args: ["mcp"] } } },
         null,
         2
       );
     } else {
-      if (mcpFileHint) mcpFileHint.textContent = "Add to ~/.claude.json (or $CLAUDE_CONFIG_DIR/.claude.json)";
+      if (mcpFileHint) {
+        mcpFileHint.textContent =
+          currentLang === "id"
+            ? "Tempel ke ~/.claude.json (atau $CLAUDE_CONFIG_DIR/.claude.json)"
+            : "Add to ~/.claude.json (or $CLAUDE_CONFIG_DIR/.claude.json)";
+      }
       mcpPreview.textContent = JSON.stringify(
         { mcpServers: { mcudeck: { command: bin, args: ["mcp"] } } },
         null,
@@ -192,28 +332,44 @@
     }
   }
 
-  mcpAgentBtns.forEach((btn) => {
+  modeBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
-      activeAgent = btn.getAttribute("data-mcp-agent") || "claude";
-      mcpAgentBtns.forEach((b) => b.classList.toggle("active", b === btn));
-      renderMcpSnippet();
+      builderMode = btn.getAttribute("data-builder-mode") || "prompt";
+      modeBtns.forEach((b) => b.classList.toggle("active", b === btn));
+      renderBuilder();
     });
   });
 
-  mcpBinInput?.addEventListener("input", renderMcpSnippet);
-  renderMcpSnippet();
+  osBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeOs = btn.getAttribute("data-builder-os") || "nixos";
+      osBtns.forEach((b) => b.classList.toggle("active", b === btn));
+      renderBuilder();
+    });
+  });
+
+  agentBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeAgent = btn.getAttribute("data-mcp-agent") || "claude";
+      agentBtns.forEach((b) => b.classList.toggle("active", b === btn));
+      renderBuilder();
+    });
+  });
+
+  mcpBinInput?.addEventListener("input", renderBuilder);
 
   // 6. Footer local time (WIB / Sidoarjo)
   const timeEl = document.getElementById("local-time");
   if (timeEl) {
     const updateClock = () => {
       try {
-        timeEl.textContent = new Intl.DateTimeFormat("en-GB", {
-          timeZone: "Asia/Jakarta",
-          hour: "2-digit",
-          minute: "2-digit",
-          hour12: false,
-        }).format(new Date()) + " WIB";
+        timeEl.textContent =
+          new Intl.DateTimeFormat("en-GB", {
+            timeZone: "Asia/Jakarta",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false,
+          }).format(new Date()) + " WIB";
       } catch {
         timeEl.textContent = "WIB";
       }
@@ -221,4 +377,7 @@
     updateClock();
     setInterval(updateClock, 30000);
   }
+
+  // Initialize language & dynamic builders
+  applyLanguage(currentLang);
 })();

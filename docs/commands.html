@@ -16,113 +16,120 @@
       <a class="wordmark" href="./index.html">mcudeck</a>
       <nav aria-label="Primary">
         <ul class="nav-links">
-          <li><a href="./setup.html">Setup</a></li>
-          <li><a href="./agents.html">Agents</a></li>
-          <li><a href="./commands.html" aria-current="page">CLI</a></li>
+          <li><a href="./setup.html" data-i18n="nav.setup">Setup</a></li>
+          <li><a href="./agents.html" data-i18n="nav.agents">Agents</a></li>
+          <li><a href="./commands.html" aria-current="page" data-i18n="nav.cli">CLI</a></li>
         </ul>
       </nav>
-      <a class="btn" href="./setup.html">Install</a>
+      <div class="nav-right">
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn active" data-lang-btn="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-lang-btn="id" aria-pressed="false">ID</button>
+        </div>
+        <a class="btn nav-cta-desktop" href="./setup.html" data-i18n="nav.install">Install</a>
+      </div>
     </div>
   </header>
 
   <main>
     <section class="doc-hero">
       <div class="wrap">
-        <h1>Every command, flag, and exit behavior.</h1>
-        <p>All subcommands return non-zero on error, support --json for scripting where structured output applies, and default to 115200 baud 8N1.</p>
+        <h1 data-i18n="cmd.h1">Every command, flag, and live test.</h1>
+        <p data-i18n="cmd.lead">Plain reference for every MCUDeck command. All commands default to 115200 baud 8N1 and return clean exit codes.</p>
       </div>
     </section>
 
     <section class="wrap doc-layout">
       <aside class="doc-toc" aria-label="Commands">
         <ul>
-          <li><a href="#summary">Command table</a></li>
-          <li><a href="#simulator">Virtual simulator workflow</a></li>
-          <li><a href="#vidpid">Recognized USB VID:PID table</a></li>
-          <li><a href="#playground">Interactive simulator</a></li>
+          <li><a href="#summary" data-i18n="cmd.toc.table">Command table</a></li>
+          <li><a href="#simulator" data-i18n="cmd.toc.sim">Virtual simulator guide</a></li>
+          <li><a href="#vidpid" data-i18n="cmd.toc.vid">Supported USB chips</a></li>
+          <li><a href="#playground" data-i18n="cmd.toc.play">Interactive test bench</a></li>
         </ul>
       </aside>
 
       <div class="doc-body">
         <article class="doc-block" id="summary">
-          <h2>Command table</h2>
+          <h2 data-i18n="cmd.table.h">Command table</h2>
           <table class="spec-table">
             <thead>
               <tr>
-                <th>Command</th>
-                <th>Flags</th>
-                <th>Purpose</th>
+                <th data-i18n="cmd.th.cmd">Command</th>
+                <th data-i18n="cmd.th.flags">Options</th>
+                <th data-i18n="cmd.th.purpose">What it does</th>
               </tr>
             </thead>
             <tbody>
               <tr>
                 <td>mcudeck scan</td>
                 <td>--json</td>
-                <td>Enumerate /dev/ttyUSB* and /dev/ttyACM* devices with VID:PID hints and rw checks.</td>
+                <td data-i18n="cmd.r1">Find connected Arduino/ESP32 USB ports, chip names, and read/write permissions.</td>
               </tr>
               <tr>
                 <td>mcudeck doctor</td>
                 <td>--json</td>
-                <td>Inspect dialout/uucp groups, arduino-cli/esptool/pio/espflash, and connected boards.</td>
+                <td data-i18n="cmd.r2">Check dialout/uucp groups, installed embedded toolchains, and connected boards.</td>
               </tr>
               <tr>
                 <td>mcudeck sim</td>
                 <td>--scenario sensor|echo --interval-ms 500</td>
-                <td>Spawn a virtual PTY microcontroller at /dev/pts/N. Keep running in terminal 1 while testing.</td>
+                <td data-i18n="cmd.r3">Start a fake microcontroller at /dev/pts/N. Leave running in terminal 1 while testing.</td>
               </tr>
               <tr>
                 <td>mcudeck read</td>
                 <td>&lt;PORT|auto&gt; --baud 115200 --lines 15 --timeout 3 --json</td>
-                <td>Read bounded lines from hardware serial or a virtual PTY.</td>
+                <td data-i18n="cmd.r4">Read a fixed number of lines from a real serial port or virtual PTY.</td>
               </tr>
               <tr>
                 <td>mcudeck send</td>
                 <td>&lt;PORT|auto&gt; &lt;DATA&gt; --baud 115200 --wait-lines 5 --timeout 2 --json</td>
-                <td>Send a command string and capture response lines.</td>
+                <td data-i18n="cmd.r5">Send one command line (such as PING or STATUS) and read back the reply.</td>
               </tr>
               <tr>
                 <td>mcudeck build</td>
                 <td>&lt;SKETCH_DIR&gt; --fqbn &lt;FQBN&gt;</td>
-                <td>Compile an Arduino or ESP32 sketch via arduino-cli.</td>
+                <td data-i18n="cmd.r6">Compile an Arduino or ESP32 sketch using arduino-cli.</td>
               </tr>
               <tr>
                 <td>mcudeck flash</td>
                 <td>&lt;SKETCH_DIR&gt; --fqbn &lt;FQBN&gt; --port auto</td>
-                <td>Compile and upload firmware to the resolved USB serial port.</td>
+                <td data-i18n="cmd.r7">Compile and upload firmware directly to a connected board.</td>
               </tr>
               <tr>
                 <td>mcudeck mcp</td>
                 <td>none</td>
-                <td>Start the JSON-RPC 2.0 MCP server on stdin/stdout.</td>
+                <td data-i18n="cmd.r8">Start the JSON-RPC 2.0 MCP server on stdin/stdout for AI agents.</td>
               </tr>
             </tbody>
           </table>
         </article>
 
         <article class="doc-block" id="simulator">
-          <h2>Two-terminal virtual simulator test</h2>
-          <p>Leave mcudeck sim running in the first terminal (pressing Ctrl+C closes the virtual /dev/pts device, just like unplugging USB). Send commands from the second terminal.</p>
+          <h2 data-i18n="cmd.sim.h">How to test with the virtual simulator (2 terminals)</h2>
+          <p data-i18n="cmd.sim.p">Important for beginners: keep mcudeck sim running in Terminal 1. If you press Ctrl+C, the virtual /dev/pts port closes immediately (just like unplugging a USB cable). Run send/read in Terminal 2.</p>
           <div class="code-card">
             <pre><code id="c-sim1"># Terminal 1: keep this running
 mcudeck sim --scenario sensor</code></pre>
-            <button type="button" class="copy-btn" data-copy-target="c-sim1">Copy</button>
+            <button type="button" class="copy-btn" data-copy-target="c-sim1" data-i18n="copy">Copy</button>
           </div>
           <div class="code-card">
             <pre><code id="c-sim2"># Terminal 2: replace /dev/pts/6 with the path printed in Terminal 1
 mcudeck send /dev/pts/6 PING
 mcudeck send /dev/pts/6 STATUS
 mcudeck read /dev/pts/6 --lines 4</code></pre>
-            <button type="button" class="copy-btn" data-copy-target="c-sim2">Copy</button>
+            <button type="button" class="copy-btn" data-copy-target="c-sim2" data-i18n="copy">Copy</button>
           </div>
         </article>
 
         <article class="doc-block" id="vidpid">
-          <h2>Recognized USB VID:PID hardware</h2>
+          <h2 data-i18n="cmd.vid.h">USB chips MCUDeck recognizes automatically</h2>
+          <p data-i18n="cmd.vid.p">When you plug in a board, Linux exposes its USB Vendor ID and Product ID (VID:PID). MCUDeck matches these automatically so you know which port is your board.</p>
           <table class="spec-table">
             <thead>
               <tr>
                 <th>VID:PID</th>
-                <th>Detected hardware</th>
+                <th>Hardware</th>
               </tr>
             </thead>
             <tbody>
@@ -139,7 +146,7 @@ mcudeck read /dev/pts/6 --lines 4</code></pre>
         </article>
 
         <article class="doc-block" id="playground">
-          <h2>Try the virtual serial responses</h2>
+          <h2 data-i18n="cmd.play.h">Try the virtual serial responses here</h2>
           <div class="ui-panel" data-ui>
             <div class="ui-bar">
               <span id="sim-port-label" class="ui-bar-title">mcudeck sim · Virtual PTY</span>
@@ -153,7 +160,7 @@ $MCUDECK,ENC=124.80m,SPD=0.79m/s,TENS=389.2kgf,TICK=12</code></pre>
                 <button type="button" class="sim-cmd-btn" data-sim-cmd="STATUS">STATUS</button>
                 <button type="button" class="sim-cmd-btn" data-sim-cmd="RESET">RESET</button>
                 <button type="button" id="sim-stream-toggle" class="sim-cmd-btn">Stream sensor</button>
-                <input id="sim-input" class="sim-input" type="text" placeholder="Custom command + Enter" aria-label="Custom serial command" />
+                <input id="sim-input" class="sim-input" type="text" placeholder="Type a command + Enter" data-i18n-placeholder="sim.placeholder" aria-label="Custom serial command" />
               </div>
             </div>
           </div>
@@ -164,40 +171,41 @@ $MCUDECK,ENC=124.80m,SPD=0.79m/s,TENS=389.2kgf,TICK=12</code></pre>
 
   <footer class="site-footer">
     <div class="wrap">
-    <div class="footer-board">
-      <div class="f-tile f-statement">
-        <p>One 585 KB binary for terminal and agent serial work.</p>
-        <span class="f-legal">MIT License · Arya Khaslana</span>
+      <div class="footer-board">
+        <div class="f-tile f-statement">
+          <p data-i18n="foot.stmt">Serial tools for terminal engineers and AI agents.</p>
+          <span class="f-legal">MIT License · Arya Khaslana</span>
+        </div>
+        <div class="f-tile f-nav">
+          <ul>
+            <li><a href="./index.html" data-i18n="foot.nav.home">Overview</a></li>
+            <li><a href="./setup.html" data-i18n="foot.nav.setup">Setup &amp; NixOS</a></li>
+            <li><a href="./agents.html" data-i18n="foot.nav.agents">Agents &amp; MCP</a></li>
+            <li><a href="./commands.html" data-i18n="foot.nav.cli">CLI Reference</a></li>
+          </ul>
+        </div>
+        <div class="f-tile f-time">
+          <span class="f-time-city">Sidoarjo, ID</span>
+          <span id="local-time" class="f-time-val">WIB</span>
+        </div>
+        <div class="f-tile f-contact">
+          <span class="f-legal" data-i18n="foot.repo">Repository</span>
+          <a href="https://github.com/AryaKhaslana/mcudeck">github.com/AryaKhaslana/mcudeck</a>
+        </div>
+        <div class="f-tile f-wordmark">
+          <span>mcudeck</span>
+        </div>
+        <a class="f-tile f-invite" href="https://github.com/AryaKhaslana/mcudeck">
+          <span data-i18n="foot.invite.cli">View source on GitHub</span>
+          <svg class="f-arrow" width="44" height="44" viewBox="0 0 44 44" fill="none" aria-hidden="true">
+            <path d="M10 34L34 10M34 10H14M34 10V30" stroke="currentColor" stroke-width="4" stroke-linecap="square" />
+          </svg>
+        </a>
       </div>
-      <div class="f-tile f-nav">
-        <ul>
-          <li><a href="./index.html">Overview</a></li>
-          <li><a href="./setup.html">Setup &amp; NixOS</a></li>
-          <li><a href="./agents.html">Agents &amp; MCP</a></li>
-          <li><a href="./commands.html">CLI Reference</a></li>
-        </ul>
-      </div>
-      <div class="f-tile f-time">
-        <span class="f-time-city">Sidoarjo, ID</span>
-        <span id="local-time" class="f-time-val">WIB</span>
-      </div>
-      <div class="f-tile f-contact">
-        <span class="f-legal">Repository</span>
-        <a href="https://github.com/AryaKhaslana/mcudeck">github.com/AryaKhaslana/mcudeck</a>
-      </div>
-      <div class="f-tile f-wordmark">
-        <span>mcudeck</span>
-      </div>
-      <a class="f-tile f-invite" href="https://github.com/AryaKhaslana/mcudeck">
-        <span>View source on GitHub</span>
-        <svg class="f-arrow" width="44" height="44" viewBox="0 0 44 44" fill="none" aria-hidden="true">
-          <path d="M10 34L34 10M34 10H14M34 10V30" stroke="currentColor" stroke-width="4" stroke-linecap="square" />
-        </svg>
-      </a>
-    </div>
     </div>
   </footer>
 
+  <script src="./i18n.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

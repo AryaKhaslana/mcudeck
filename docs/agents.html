@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Agents &amp; MCP · MCUDeck</title>
-  <meta name="description" content="Connect MCUDeck's stdio MCP server to Claude Code, Hermes Agent, and Antigravity CLI. Full schema for all 5 hardware tools." />
+  <meta name="description" content="Connect MCUDeck's stdio MCP server to Claude Code, Hermes Agent, and Antigravity CLI. Includes AI auto-setup prompt and 5 hardware tools." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600&display=swap" rel="stylesheet" />
@@ -16,57 +16,81 @@
       <a class="wordmark" href="./index.html">mcudeck</a>
       <nav aria-label="Primary">
         <ul class="nav-links">
-          <li><a href="./setup.html">Setup</a></li>
-          <li><a href="./agents.html" aria-current="page">Agents</a></li>
-          <li><a href="./commands.html">CLI</a></li>
+          <li><a href="./setup.html" data-i18n="nav.setup">Setup</a></li>
+          <li><a href="./agents.html" aria-current="page" data-i18n="nav.agents">Agents</a></li>
+          <li><a href="./commands.html" data-i18n="nav.cli">CLI</a></li>
         </ul>
       </nav>
-      <a class="btn" href="./commands.html">CLI docs</a>
+      <div class="nav-right">
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn active" data-lang-btn="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-lang-btn="id" aria-pressed="false">ID</button>
+        </div>
+        <a class="btn nav-cta-desktop" href="./commands.html" data-i18n="nav.clidocs">CLI docs</a>
+      </div>
     </div>
   </header>
 
   <main>
     <section class="doc-hero">
       <div class="wrap">
-        <h1>Connect Claude Code, Hermes, and Antigravity.</h1>
-        <p>MCUDeck runs a standard JSON-RPC 2.0 MCP server over stdio. Register one command and your agent gains five bounded hardware tools.</p>
+        <h1 data-i18n="agents.h1">Connect Claude Code, Hermes, and Antigravity.</h1>
+        <p data-i18n="agents.lead">MCP (Model Context Protocol) is a simple bridge that lets AI agents call local hardware tools safely. Use the AI auto-setup prompt or paste the config manually.</p>
       </div>
     </section>
 
     <section class="wrap doc-layout">
       <aside class="doc-toc" aria-label="On this page">
         <ul>
-          <li><a href="#generator">Interactive config builder</a></li>
-          <li><a href="#claude-code">Claude Code</a></li>
-          <li><a href="#hermes">Hermes Agent</a></li>
-          <li><a href="#antigravity">Antigravity CLI</a></li>
-          <li><a href="#tools">MCP tool schema</a></li>
-          <li><a href="#prompts">Example agent prompts</a></li>
+          <li><a href="#generator" data-i18n="agents.toc.gen">AI prompt &amp; config builder</a></li>
+          <li><a href="#claude-code" data-i18n="agents.toc.claude">Claude Code</a></li>
+          <li><a href="#hermes" data-i18n="agents.toc.hermes">Hermes Agent</a></li>
+          <li><a href="#antigravity" data-i18n="agents.toc.agy">Antigravity CLI</a></li>
+          <li><a href="#tools" data-i18n="agents.toc.tools">5 MCP tools</a></li>
+          <li><a href="#prompts" data-i18n="agents.toc.prompts">Starter prompts</a></li>
         </ul>
       </aside>
 
       <div class="doc-body">
         <article class="doc-block" id="generator">
-          <h2>Interactive MCP config builder</h2>
-          <p>Choose your client and enter the path to mcudeck (use an absolute path if your agent starts without ~/.local/bin in PATH).</p>
-          <div class="mcp-dialog" style="margin-left:0; max-width:600px;" data-ui>
-            <h3>Generate MCP config</h3>
-            <div class="seg-group" role="tablist" aria-label="Target AI agent">
+          <h2 data-i18n="agents.gen.h">Setup prompt or manual MCP config</h2>
+          <p data-i18n="agents.gen.p">Use the first tab to let your AI configure itself, or switch to Manual MCP config if you prefer editing the file directly.</p>
+          <div class="mcp-dialog" style="margin-left:0; max-width:640px;" data-ui>
+            <div class="mode-tabs" role="tablist" aria-label="Setup mode">
+              <button type="button" class="seg-btn active" data-builder-mode="prompt" data-i18n="cta.tab.prompt">AI setup prompt</button>
+              <button type="button" class="seg-btn" data-builder-mode="config" data-i18n="cta.tab.config">Manual MCP config</button>
+            </div>
+
+            <div id="builder-os-wrap">
+              <span class="field-label" data-i18n="cta.os">Your operating system</span>
+              <div class="seg-group" role="group" aria-label="Operating system">
+                <button type="button" class="seg-btn active" data-builder-os="nixos">NixOS</button>
+                <button type="button" class="seg-btn" data-builder-os="ubuntu">Ubuntu</button>
+                <button type="button" class="seg-btn" data-builder-os="arch">Arch</button>
+              </div>
+            </div>
+
+            <span class="field-label" data-i18n="cta.agent">Your AI agent</span>
+            <div class="seg-group" role="group" aria-label="Target AI agent">
               <button type="button" class="seg-btn active" data-mcp-agent="claude">Claude Code</button>
               <button type="button" class="seg-btn" data-mcp-agent="hermes">Hermes</button>
               <button type="button" class="seg-btn" data-mcp-agent="antigravity">Antigravity</button>
             </div>
-            <label class="field-label" for="mcp-bin-path">Binary path</label>
-            <input id="mcp-bin-path" class="field-input" type="text" value="mcudeck" />
-            <p id="mcp-file-hint" class="field-label">Add to ~/.claude.json</p>
+
+            <div id="builder-bin-wrap" hidden>
+              <label class="field-label" for="mcp-bin-path" data-i18n="cta.bin">Binary path (or mcudeck if on PATH)</label>
+              <input id="mcp-bin-path" class="field-input" type="text" value="mcudeck" />
+            </div>
+
+            <p id="mcp-file-hint" class="field-label">Paste this prompt into your AI chat:</p>
             <pre class="mcp-preview"><code id="mcp-config-preview"></code></pre>
-            <button type="button" class="btn" data-copy-target="mcp-config-preview">Copy MCP config</button>
+            <button type="button" id="builder-copy-btn" class="btn" data-copy-target="mcp-config-preview" data-i18n="cta.copy.prompt">Copy setup prompt for AI</button>
           </div>
         </article>
 
         <article class="doc-block" id="claude-code">
           <h2>Claude Code</h2>
-          <p>Add mcudeck under mcpServers in ~/.claude.json (or $CLAUDE_CONFIG_DIR/.claude.json if you store Claude Code config on a secondary drive), then start a new session.</p>
+          <p data-i18n="agents.claude.p">Add mcudeck under mcpServers in ~/.claude.json (or $CLAUDE_CONFIG_DIR/.claude.json), then start a fresh session.</p>
           <div class="code-card">
             <pre><code id="a-claude">{
   "mcpServers": {
@@ -76,26 +100,26 @@
     }
   }
 }</code></pre>
-            <button type="button" class="copy-btn" data-copy-target="a-claude">Copy</button>
+            <button type="button" class="copy-btn" data-copy-target="a-claude" data-i18n="copy">Copy</button>
           </div>
         </article>
 
         <article class="doc-block" id="hermes">
           <h2>Hermes Agent</h2>
-          <p>Add mcudeck under mcp_servers in ~/.hermes/config.yaml and restart Hermes or start a fresh session.</p>
+          <p data-i18n="agents.hermes.p">Add mcudeck under mcp_servers in ~/.hermes/config.yaml and restart Hermes.</p>
           <div class="code-card">
             <pre><code id="a-hermes">mcp_servers:
   mcudeck:
     command: mcudeck
     args:
       - mcp</code></pre>
-            <button type="button" class="copy-btn" data-copy-target="a-hermes">Copy</button>
+            <button type="button" class="copy-btn" data-copy-target="a-hermes" data-i18n="copy">Copy</button>
           </div>
         </article>
 
         <article class="doc-block" id="antigravity">
           <h2>Antigravity CLI</h2>
-          <p>Register mcudeck inside ~/.gemini/config/mcp_config.json under mcpServers. Antigravity loads the server automatically on the next session.</p>
+          <p data-i18n="agents.agy.p">Add mcudeck under mcpServers in ~/.gemini/config/mcp_config.json. Antigravity loads it automatically on the next session.</p>
           <div class="code-card">
             <pre><code id="a-agy">{
   "mcpServers": {
@@ -105,60 +129,60 @@
     }
   }
 }</code></pre>
-            <button type="button" class="copy-btn" data-copy-target="a-agy">Copy</button>
+            <button type="button" class="copy-btn" data-copy-target="a-agy" data-i18n="copy">Copy</button>
           </div>
         </article>
 
         <article class="doc-block" id="tools">
-          <h2>Exposed MCP tools</h2>
-          <p>Every tool returns structured JSON text inside standard MCP content blocks with isError set accurately on failure.</p>
+          <h2 data-i18n="agents.tools.h">Five MCP tools exposed to your agent</h2>
+          <p data-i18n="agents.tools.p">Each tool returns plain JSON so your agent can inspect errors, read serial lines, and decide the next fix.</p>
           <table class="spec-table">
             <thead>
               <tr>
-                <th>Tool</th>
-                <th>Arguments</th>
-                <th>Behavior</th>
+                <th data-i18n="agents.th.tool">Tool</th>
+                <th data-i18n="agents.th.args">Arguments</th>
+                <th data-i18n="agents.th.desc">What it does</th>
               </tr>
             </thead>
             <tbody>
               <tr>
                 <td>scan_devices</td>
                 <td>none</td>
-                <td>Lists /dev/ttyUSB* and /dev/ttyACM* ports, VID:PID chip hints, and rw permissions.</td>
+                <td data-i18n="agents.t1">Lists /dev/ttyUSB* and /dev/ttyACM* boards, chip names, and read/write status.</td>
               </tr>
               <tr>
                 <td>doctor</td>
                 <td>none</td>
-                <td>Checks dialout/uucp membership, NixOS hints, and installed toolchains.</td>
+                <td data-i18n="agents.t2">Checks dialout/uucp permissions, NixOS hints, and installed compilers.</td>
               </tr>
               <tr>
                 <td>read_serial</td>
                 <td>port, baud, lines, timeout_secs</td>
-                <td>Reads bounded lines from a port (or "auto") without blocking indefinitely.</td>
+                <td data-i18n="agents.t3">Reads a bounded number of lines with a timeout (never hangs).</td>
               </tr>
               <tr>
                 <td>send_serial</td>
                 <td>port, data, baud, wait_lines, timeout_secs</td>
-                <td>Writes a newline-terminated command and captures response lines.</td>
+                <td data-i18n="agents.t4">Sends a command line to the board and returns its response lines.</td>
               </tr>
               <tr>
                 <td>compile_and_flash</td>
                 <td>sketch_dir, fqbn, flash, port</td>
-                <td>Runs arduino-cli compile and optionally uploads to the resolved port.</td>
+                <td data-i18n="agents.t5">Compiles (and optionally uploads) a sketch through arduino-cli.</td>
               </tr>
             </tbody>
           </table>
         </article>
 
         <article class="doc-block" id="prompts">
-          <h2>Prompts that work right away</h2>
+          <h2 data-i18n="agents.prompts.h">Prompts you can copy right after setup</h2>
           <div class="code-card">
             <pre><code id="a-p1">Use mcudeck to scan connected boards, check dialout permissions, and tell me which port my ESP32 is on.</code></pre>
-            <button type="button" class="copy-btn" data-copy-target="a-p1">Copy</button>
+            <button type="button" class="copy-btn" data-copy-target="a-p1" data-i18n="copy">Copy</button>
           </div>
           <div class="code-card">
-            <pre><code id="a-p2">Send STATUS to /dev/pts/6 via mcudeck, read 5 lines of sensor telemetry, and check if the payload format matches our parser.</code></pre>
-            <button type="button" class="copy-btn" data-copy-target="a-p2">Copy</button>
+            <pre><code id="a-p2">Pakai mcudeck: kirim STATUS ke /dev/pts/6, baca 5 baris data sensor, lalu cek apakah format datanya cocok dengan parser kita.</code></pre>
+            <button type="button" class="copy-btn" data-copy-target="a-p2" data-i18n="copy">Copy</button>
           </div>
         </article>
       </div>
@@ -167,40 +191,41 @@
 
   <footer class="site-footer">
     <div class="wrap">
-    <div class="footer-board">
-      <div class="f-tile f-statement">
-        <p>Five deterministic MCP tools for hardware debugging.</p>
-        <span class="f-legal">MIT License · Arya Khaslana</span>
+      <div class="footer-board">
+        <div class="f-tile f-statement">
+          <p data-i18n="foot.stmt">Serial tools for terminal engineers and AI agents.</p>
+          <span class="f-legal">MIT License · Arya Khaslana</span>
+        </div>
+        <div class="f-tile f-nav">
+          <ul>
+            <li><a href="./index.html" data-i18n="foot.nav.home">Overview</a></li>
+            <li><a href="./setup.html" data-i18n="foot.nav.setup">Setup &amp; NixOS</a></li>
+            <li><a href="./agents.html" data-i18n="foot.nav.agents">Agents &amp; MCP</a></li>
+            <li><a href="./commands.html" data-i18n="foot.nav.cli">CLI Reference</a></li>
+          </ul>
+        </div>
+        <div class="f-tile f-time">
+          <span class="f-time-city">Sidoarjo, ID</span>
+          <span id="local-time" class="f-time-val">WIB</span>
+        </div>
+        <div class="f-tile f-contact">
+          <span class="f-legal" data-i18n="foot.repo">Repository</span>
+          <a href="https://github.com/AryaKhaslana/mcudeck">github.com/AryaKhaslana/mcudeck</a>
+        </div>
+        <div class="f-tile f-wordmark">
+          <span>mcudeck</span>
+        </div>
+        <a class="f-tile f-invite" href="./commands.html">
+          <span data-i18n="foot.invite.agents">Open CLI reference</span>
+          <svg class="f-arrow" width="44" height="44" viewBox="0 0 44 44" fill="none" aria-hidden="true">
+            <path d="M10 34L34 10M34 10H14M34 10V30" stroke="currentColor" stroke-width="4" stroke-linecap="square" />
+          </svg>
+        </a>
       </div>
-      <div class="f-tile f-nav">
-        <ul>
-          <li><a href="./index.html">Overview</a></li>
-          <li><a href="./setup.html">Setup &amp; NixOS</a></li>
-          <li><a href="./agents.html">Agents &amp; MCP</a></li>
-          <li><a href="./commands.html">CLI Reference</a></li>
-        </ul>
-      </div>
-      <div class="f-tile f-time">
-        <span class="f-time-city">Sidoarjo, ID</span>
-        <span id="local-time" class="f-time-val">WIB</span>
-      </div>
-      <div class="f-tile f-contact">
-        <span class="f-legal">Repository</span>
-        <a href="https://github.com/AryaKhaslana/mcudeck">github.com/AryaKhaslana/mcudeck</a>
-      </div>
-      <div class="f-tile f-wordmark">
-        <span>mcudeck</span>
-      </div>
-      <a class="f-tile f-invite" href="./commands.html">
-        <span>Open CLI reference</span>
-        <svg class="f-arrow" width="44" height="44" viewBox="0 0 44 44" fill="none" aria-hidden="true">
-          <path d="M10 34L34 10M34 10H14M34 10V30" stroke="currentColor" stroke-width="4" stroke-linecap="square" />
-        </svg>
-      </a>
-    </div>
     </div>
   </footer>
 
+  <script src="./i18n.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

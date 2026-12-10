@@ -16,12 +16,18 @@
       <a class="wordmark" href="./index.html">mcudeck</a>
       <nav aria-label="Primary">
         <ul class="nav-links">
-          <li><a href="./setup.html">Setup</a></li>
-          <li><a href="./agents.html">Agents</a></li>
-          <li><a href="./commands.html">CLI</a></li>
+          <li><a href="./setup.html" data-i18n="nav.setup">Setup</a></li>
+          <li><a href="./agents.html" data-i18n="nav.agents">Agents</a></li>
+          <li><a href="./commands.html" data-i18n="nav.cli">CLI</a></li>
         </ul>
       </nav>
-      <a class="btn" href="./setup.html">Install</a>
+      <div class="nav-right">
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn active" data-lang-btn="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-lang-btn="id" aria-pressed="false">ID</button>
+        </div>
+        <a class="btn nav-cta-desktop" href="./setup.html" data-i18n="nav.install">Install</a>
+      </div>
     </div>
   </header>
 
@@ -31,35 +37,35 @@
       <div class="wrap">
         <div class="hero-stage">
           <button type="button" id="chip-board" class="ctrl-chip chip-1" data-ui aria-label="Cycle microcontroller board profile">
-            <span class="ctrl-chip-label"><span>Board profile</span><span>Click to switch</span></span>
+            <span class="ctrl-chip-label"><span data-i18n="hero.chip1.lbl">Board profile</span><span data-i18n="hero.chip1.act">Click to switch</span></span>
             <span id="chip-board-val" class="ctrl-chip-val">ESP32-S3 <strong>303a:1001</strong></span>
           </button>
 
           <h1 class="hero-title">
-            <span class="hero-line-mask"><span class="hero-line">Plug any board.</span></span>
-            <span class="hero-line-mask"><span class="hero-line delay-2">Let agents talk.</span></span>
+            <span class="hero-line-mask"><span class="hero-line" data-i18n="hero.l1">Plug any board.</span></span>
+            <span class="hero-line-mask"><span class="hero-line delay-2" data-i18n="hero.l2">Let agents talk.</span></span>
           </h1>
 
           <div class="chip-pair-mobile">
             <button type="button" id="chip-baud" class="ctrl-chip chip-2" data-ui aria-label="Cycle serial baud rate">
-              <span class="ctrl-chip-label"><span>Serial rate</span><span>POSIX termios</span></span>
+              <span class="ctrl-chip-label"><span data-i18n="hero.chip2.lbl">Serial speed</span><span data-i18n="hero.chip2.act">Must match sketch</span></span>
               <span id="chip-baud-val" class="ctrl-chip-val"><strong>115200</strong> bps · 8N1</span>
             </button>
 
             <button type="button" id="chip-mode" class="ctrl-chip chip-3" data-ui aria-label="Toggle USB serial or virtual PTY simulator">
-              <span class="ctrl-chip-label"><span>Transport</span><span class="switch-pill">Toggle</span></span>
+              <span class="ctrl-chip-label"><span data-i18n="hero.chip3.lbl">Connection</span><span class="switch-pill" data-i18n="hero.chip3.act">Toggle</span></span>
               <span id="chip-mode-val" class="ctrl-chip-val"><strong>Virtual PTY</strong> (/dev/pts/6)</span>
             </button>
           </div>
         </div>
 
-        <p class="hero-support">
-          One 585 KB Rust binary that reads Linux USB serial ports, checks dialout permissions, and hands Arduino and ESP32 control to Claude Code, Hermes, and Antigravity over MCP.
+        <p class="hero-support" data-i18n="hero.support">
+          A 585 KB Rust tool that detects your Arduino or ESP32 on Linux, checks USB permissions, and lets Claude Code, Hermes, or Antigravity read Serial Monitor and flash code directly.
         </p>
 
         <div class="hero-actions">
-          <a class="btn" href="#wire-agent">Configure MCP</a>
-          <a class="btn btn-secondary" href="./commands.html">Explore CLI commands</a>
+          <a class="btn" href="#wire-agent" data-i18n="hero.cta1">Auto-setup with AI</a>
+          <a class="btn btn-secondary" href="./commands.html" data-i18n="hero.cta2">Try CLI commands</a>
         </div>
       </div>
     </section>
@@ -69,13 +75,14 @@
       <div class="wrap">
         <div class="call-response-grid">
           <div class="cr-axis">
-            <h2 class="section-heading">How it works</h2>
+            <h2 class="section-heading" data-i18n="how.heading">How it works</h2>
 
-            <div class="cr-exchange">
-              <p class="cr-prompt">First, check serial groups and USB boards.</p>
+            <div class="cr-exchange reveal">
+              <p class="cr-prompt" data-i18n="how.s1">First, check why Linux cannot see your board yet.</p>
+              <p class="cr-note" data-i18n="how.s1.note">mcudeck doctor checks if your Linux user has USB serial permission (dialout group) and whether arduino-cli is installed.</p>
               <div class="cr-call">
                 <pre><code id="cmd-doctor">mcudeck doctor</code></pre>
-                <button type="button" class="copy-btn" data-copy-target="cmd-doctor">Copy</button>
+                <button type="button" class="copy-btn" data-copy-target="cmd-doctor" data-i18n="copy">Copy</button>
               </div>
               <div class="cr-response" data-ui>
                 <div class="ui-panel">
@@ -94,10 +101,11 @@ USB serial boards       : 2 detected (/dev/ttyUSB0, /dev/ttyACM0)</code></pre></
             </div>
 
             <div class="cr-exchange reveal">
-              <p class="cr-prompt">Next, test without hardware using a real virtual PTY.</p>
+              <p class="cr-prompt" data-i18n="how.s2">Next, practice without hardware using a fake board.</p>
+              <p class="cr-note" data-i18n="how.s2.note">No ESP32 on your desk yet? mcudeck sim creates a virtual serial port (/dev/pts) that streams sensor readings and replies to PING.</p>
               <div class="cr-call">
                 <pre><code id="cmd-sim">mcudeck sim --scenario sensor</code></pre>
-                <button type="button" class="copy-btn" data-copy-target="cmd-sim">Copy</button>
+                <button type="button" class="copy-btn" data-copy-target="cmd-sim" data-i18n="copy">Copy</button>
               </div>
               <div class="cr-response" data-ui>
                 <div class="ui-panel">
@@ -113,10 +121,11 @@ $MCUDECK,ENC=121.48m,SPD=0.83m/s,TENS=393.4kgf,TICK=14</code></pre></div>
             </div>
 
             <div class="cr-exchange reveal">
-              <p class="cr-prompt">Finally, talk directly to the board through MCP.</p>
+              <p class="cr-prompt" data-i18n="how.s3">Finally, let your AI agent read logs and send commands.</p>
+              <p class="cr-note" data-i18n="how.s3.note">Click PING, STATUS, or RESET below to see the exact reply your AI receives over MCP.</p>
               <div class="cr-call">
                 <pre><code id="cmd-mcp">mcudeck mcp</code></pre>
-                <button type="button" class="copy-btn" data-copy-target="cmd-mcp">Copy</button>
+                <button type="button" class="copy-btn" data-copy-target="cmd-mcp" data-i18n="copy">Copy</button>
               </div>
               <div class="cr-response wide" data-ui>
                 <div class="ui-panel">
@@ -125,7 +134,7 @@ $MCUDECK,ENC=121.48m,SPD=0.83m/s,TENS=393.4kgf,TICK=14</code></pre></div>
                     <span id="sim-meta" class="ui-bar-meta">/dev/pts/6 · 115200 bps</span>
                   </div>
                   <div class="ui-body">
-                    <pre id="sim-log" class="sim-log" aria-live="polite"><code># Live MCP simulator workbench. Click a command below or type your own.
+                    <pre id="sim-log" class="sim-log" aria-live="polite"><code># Live MCP simulator workbench. Click PING, STATUS, or RESET below.
 &gt; tools/call scan_devices {}
 {"isError":false,"devices":[{"port":"/dev/pts/6","chip_hint":"MCUDeck Virtual PTY","readable":true,"writable":true}]}</code></pre>
                     <div class="sim-controls">
@@ -133,7 +142,7 @@ $MCUDECK,ENC=121.48m,SPD=0.83m/s,TENS=393.4kgf,TICK=14</code></pre></div>
                       <button type="button" class="sim-cmd-btn" data-sim-cmd="STATUS">STATUS</button>
                       <button type="button" class="sim-cmd-btn" data-sim-cmd="RESET">RESET</button>
                       <button type="button" id="sim-stream-toggle" class="sim-cmd-btn">Stream sensor</button>
-                      <input id="sim-input" class="sim-input" type="text" placeholder="Send custom command + Enter" aria-label="Custom serial command" />
+                      <input id="sim-input" class="sim-input" type="text" placeholder="Type a command + Enter" data-i18n-placeholder="sim.placeholder" aria-label="Custom serial command" />
                     </div>
                   </div>
                 </div>
@@ -147,13 +156,13 @@ $MCUDECK,ENC=121.48m,SPD=0.83m/s,TENS=393.4kgf,TICK=14</code></pre></div>
     <!-- SECTION 2: Features — Staggered fragment cells -->
     <section class="section reveal" id="capabilities">
       <div class="wrap">
-        <h2 class="section-heading">Built for real serial work</h2>
+        <h2 class="section-heading" data-i18n="feat.heading">Built for real serial work</h2>
 
         <div class="stagger-grid">
           <article class="stagger-cell reveal">
             <div class="cell-copy">
-              <h3>USB VID:PID detection without libudev</h3>
-              <p>Reads /sys/class/tty directly in Rust. Recognizes CH340, CP2102, FTDI, Espressif native USB, Arduino, and RP2040 boards with zero C build dependencies.</p>
+              <h3 data-i18n="feat.c1.h">Know which board is plugged in</h3>
+              <p data-i18n="feat.c1.p">Reads Linux /sys/class/tty directly. Recognizes CH340, CP2102, FTDI, ESP32-S3, Arduino Uno, and RP2040 without installing heavy C libraries.</p>
             </div>
             <div class="cell-frag" data-ui>
               <img src="./assets/cap-scan.png" alt="mcudeck scan output listing CP2102, ESP32-S3, and CH340 boards with read-write status" width="920" height="480" loading="lazy" />
@@ -162,8 +171,8 @@ $MCUDECK,ENC=121.48m,SPD=0.83m/s,TENS=393.4kgf,TICK=14</code></pre></div>
 
           <article class="stagger-cell frag-first reveal">
             <div class="cell-copy">
-              <h3>NixOS and Linux permission doctor</h3>
-              <p>Checks whether your user belongs to dialout or uucp, verifies arduino-cli and esptool paths, and prints the exact configuration.nix line when access is blocked.</p>
+              <h3 data-i18n="feat.c2.h">Plain-English permission fixes</h3>
+              <p data-i18n="feat.c2.p">Serial ports fail most often because of Linux dialout permissions. Doctor spots the problem and prints the exact line for NixOS or Ubuntu.</p>
             </div>
             <div class="cell-frag" data-ui>
               <img src="./assets/cap-doctor.png" alt="mcudeck doctor showing dialout permission check and NixOS extraGroups hint" width="920" height="480" loading="lazy" />
@@ -172,8 +181,8 @@ $MCUDECK,ENC=121.48m,SPD=0.83m/s,TENS=393.4kgf,TICK=14</code></pre></div>
 
           <article class="stagger-cell reveal">
             <div class="cell-copy">
-              <h3>Built-in virtual PTY simulator</h3>
-              <p>Allocates a real Linux /dev/pts device through posix_openpt. Streams sensor frames and replies to PING, STATUS, and RESET before any hardware arrives.</p>
+              <h3 data-i18n="feat.c3.h">Virtual board for safe practice</h3>
+              <p data-i18n="feat.c3.p">Creates a real Linux /dev/pts device so you and your AI can test serial parsers and commands before plugging in physical sensors.</p>
             </div>
             <div class="cell-frag" data-ui>
               <img src="./assets/cap-sim.png" alt="mcudeck sim streaming sensor telemetry and answering PING with PONG" width="920" height="480" loading="lazy" />
@@ -182,8 +191,8 @@ $MCUDECK,ENC=121.48m,SPD=0.83m/s,TENS=393.4kgf,TICK=14</code></pre></div>
 
           <article class="stagger-cell frag-first reveal">
             <div class="cell-copy">
-              <h3>Five MCP tools over stdio</h3>
-              <p>Speaks JSON-RPC 2.0 (2024-11-05) straight to Claude Code, Hermes, and Antigravity. Agents scan ports, read crash backtraces, send test inputs, and compile sketches.</p>
+              <h3 data-i18n="feat.c4.h">Five safe MCP tools for AI</h3>
+              <p data-i18n="feat.c4.p">Works with Claude Code, Hermes, and Antigravity over standard stdio JSON-RPC. Agents scan ports, read crash logs, send commands, and compile.</p>
             </div>
             <div class="cell-frag" data-ui>
               <img src="./assets/cap-mcp.png" alt="JSON-RPC 2.0 MCP tool call response from mcudeck send_serial" width="920" height="480" loading="lazy" />
@@ -192,8 +201,8 @@ $MCUDECK,ENC=121.48m,SPD=0.83m/s,TENS=393.4kgf,TICK=14</code></pre></div>
 
           <article class="stagger-cell reveal">
             <div class="cell-copy">
-              <h3>Bounded POSIX termios serial reads</h3>
-              <p>Sets raw 8N1 baud rates natively and polls with strict line caps and timeouts, so neither your terminal nor your AI agent hangs on a quiet line.</p>
+              <h3 data-i18n="feat.c5.h">Reads never freeze your terminal</h3>
+              <p data-i18n="feat.c5.p">Sets raw baud rate natively and always enforces a line limit and timeout, so neither your shell nor your AI hangs on a silent port.</p>
             </div>
             <div class="cell-frag" data-ui>
               <div class="cell-frag-table">
@@ -208,8 +217,8 @@ $MCUDECK,ENC=121.48m,SPD=0.83m/s,TENS=393.4kgf,TICK=14</code></pre></div>
 
           <article class="stagger-cell frag-first reveal">
             <div class="cell-copy">
-              <h3>One binary, Nix flake included</h3>
-              <p>Compiles to a 585 KB stripped release binary from 12 crates. Run straight from GitHub with nix run or drop it into ~/.local/bin on any Linux machine.</p>
+              <h3 data-i18n="feat.c6.h">One small binary, zero IDE bloat</h3>
+              <p data-i18n="feat.c6.p">Compiles to 585 KB from 12 crates. Run straight from GitHub with nix run or build with Cargo without opening Electron.</p>
             </div>
             <div class="cell-frag" data-ui>
               <div class="cell-frag-table">
@@ -229,7 +238,7 @@ $MCUDECK,ENC=121.48m,SPD=0.83m/s,TENS=393.4kgf,TICK=14</code></pre></div>
     <section class="proof-band reveal" aria-label="Supported targets">
       <div class="wrap">
         <div class="proof-row">
-          <p class="proof-lead">Built to work with</p>
+          <p class="proof-lead" data-i18n="proof.lead">Built to work with</p>
           <ul class="proof-names">
             <li>ESP32</li>
             <li>Arduino</li>
@@ -248,67 +257,67 @@ $MCUDECK,ENC=121.48m,SPD=0.83m/s,TENS=393.4kgf,TICK=14</code></pre></div>
       <div class="wrap">
         <div class="faq-grid">
           <div class="faq-side">
-            <h2 class="section-heading">Common questions</h2>
+            <h2 class="section-heading" data-i18n="faq.heading">Common questions</h2>
           </div>
 
           <div class="faq-list">
             <details class="faq-tile" name="mcudeck-faq" open>
               <summary>
-                <span>Does MCUDeck replace Arduino IDE?</span>
+                <span data-i18n="faq.q1">Does MCUDeck replace Arduino IDE?</span>
                 <span class="faq-plus" aria-hidden="true"></span>
               </summary>
-              <div class="faq-answer">
-                For day-to-day terminal and AI-assisted work, yes. MCUDeck handles board detection, bounded serial monitoring, and command testing directly, and delegates sketch compilation and flashing to arduino-cli without opening an Electron GUI.
+              <div class="faq-answer" data-i18n="faq.a1">
+                For everyday coding with AI or the terminal, yes. MCUDeck handles USB detection, Serial Monitor reads, and command testing directly, and calls arduino-cli when you need to compile or upload firmware.
               </div>
             </details>
 
             <details class="faq-tile" name="mcudeck-faq">
               <summary>
-                <span>Permission denied on NixOS?</span>
+                <span data-i18n="faq.q2">Permission denied on NixOS or Linux?</span>
                 <span class="faq-plus" aria-hidden="true"></span>
               </summary>
-              <div class="faq-answer">
-                Linux serial devices under /dev/ttyUSB* and /dev/ttyACM* belong to the dialout group. Add "dialout" to users.users.&lt;name&gt;.extraGroups in /etc/nixos/configuration.nix, rebuild, and log back in. Run mcudeck doctor to confirm.
+              <div class="faq-answer" data-i18n="faq.a2">
+                Linux locks USB serial ports (/dev/ttyUSB0, /dev/ttyACM0) to the dialout group (or uucp on Arch). Add your user to that group, log out and back in, then run mcudeck doctor to verify.
               </div>
             </details>
 
             <details class="faq-tile" name="mcudeck-faq">
               <summary>
-                <span>Can I test without hardware?</span>
+                <span data-i18n="faq.q3">Can I test without hardware?</span>
                 <span class="faq-plus" aria-hidden="true"></span>
               </summary>
-              <div class="faq-answer">
-                Yes. Run mcudeck sim in one terminal to open a real /dev/pts virtual port streaming telemetry frames. Point mcudeck read, mcudeck send, or your AI agent's MCP tools at that port to test the whole loop immediately.
+              <div class="faq-answer" data-i18n="faq.a3">
+                Yes. Open one terminal and run mcudeck sim (leave it running). Open a second terminal and run mcudeck send /dev/pts/X PING to test commands right away.
               </div>
             </details>
 
             <details class="faq-tile" name="mcudeck-faq">
               <summary>
-                <span>How do AI agents connect?</span>
+                <span data-i18n="faq.q4">How do AI agents connect?</span>
                 <span class="faq-plus" aria-hidden="true"></span>
               </summary>
-              <div class="faq-answer">
-                Add mcudeck with argument ["mcp"] to your agent's MCP server configuration. MCUDeck serves JSON-RPC 2.0 over stdio and exposes scan_devices, doctor, read_serial, send_serial, and compile_and_flash.
+              <div class="faq-answer" data-i18n="faq.a4">
+                Either paste our one-click AI Setup Prompt into Claude Code, Hermes, or Antigravity so your AI installs everything for you, or paste the 4-line MCP config manually.
               </div>
             </details>
 
             <details class="faq-tile" name="mcudeck-faq">
               <summary>
-                <span>Does it need libudev?</span>
+                <span data-i18n="faq.q5">What is baud rate?</span>
                 <span class="faq-plus" aria-hidden="true"></span>
               </summary>
-              <div class="faq-answer">
-                No. USB metadata comes straight from Linux sysfs (/sys/class/tty) and serial configuration uses POSIX termios via libc. You only need arduino-cli if you use the build or flash subcommands.
+              <div class="faq-answer" data-i18n="faq.a5">
+                Baud rate is how fast your laptop and microcontroller talk over USB. The number (usually 115200 or 9600) must match Serial.begin(...) inside your Arduino or ESP32 sketch.
               </div>
             </details>
 
             <details class="faq-tile" name="mcudeck-faq">
               <summary>
-                <span>Can serial reads hang agents?</span>
+                <span data-i18n="faq.q6">Can serial reads hang my AI?</span>
                 <span class="faq-plus" aria-hidden="true"></span>
               </summary>
-              <div class="faq-answer">
-                No. Every read_serial and send_serial call enforces both a line cap and a poll timeout, returning whatever lines arrived along with a timed_out boolean so agents never block forever.
+              <div class="faq-answer" data-i18n="faq.a6">
+                No. Every read_serial and send_serial call requires a line count limit and timeout, returning whatever arrived cleanly so your agent never gets stuck waiting.
               </div>
             </details>
           </div>
@@ -316,30 +325,46 @@ $MCUDECK,ENC=121.48m,SPD=0.83m/s,TENS=393.4kgf,TICK=14</code></pre></div>
       </div>
     </section>
 
-    <!-- SECTION 5: CTA — First step, already open (MCP Config Builder) -->
+    <!-- SECTION 5: CTA — First step, already open (AI Auto-Setup Prompt + Manual MCP Config) -->
     <section class="cta-band reveal" id="wire-agent">
       <div class="wrap cta-grid">
         <div class="cta-left">
-          <h2 class="cta-title">Wire your<br />agent.</h2>
-          <p>Pick your AI client, paste the generated MCP entry, and restart your session. Your agent can inspect ports and read serial logs on the next prompt.</p>
+          <h2 class="cta-title" data-i18n-html="cta.title">Let your AI<br />set it up.</h2>
+          <p data-i18n="cta.desc">Copy one prompt and paste it into Claude Code, Hermes, or Antigravity. Your AI will build MCUDeck, check USB permissions, wire MCP, and verify it with the virtual simulator.</p>
         </div>
 
         <div class="cta-right">
           <div class="mcp-dialog" data-ui>
-            <h3>Generate MCP config</h3>
-            <div class="seg-group" role="tablist" aria-label="Target AI agent">
+            <div class="mode-tabs" role="tablist" aria-label="Setup mode">
+              <button type="button" class="seg-btn active" data-builder-mode="prompt" data-i18n="cta.tab.prompt">AI setup prompt</button>
+              <button type="button" class="seg-btn" data-builder-mode="config" data-i18n="cta.tab.config">Manual MCP config</button>
+            </div>
+
+            <div id="builder-os-wrap">
+              <span class="field-label" data-i18n="cta.os">Your operating system</span>
+              <div class="seg-group" role="group" aria-label="Operating system">
+                <button type="button" class="seg-btn active" data-builder-os="nixos">NixOS</button>
+                <button type="button" class="seg-btn" data-builder-os="ubuntu">Ubuntu</button>
+                <button type="button" class="seg-btn" data-builder-os="arch">Arch</button>
+              </div>
+            </div>
+
+            <span class="field-label" data-i18n="cta.agent">Your AI agent</span>
+            <div class="seg-group" role="group" aria-label="Target AI agent">
               <button type="button" class="seg-btn active" data-mcp-agent="claude">Claude Code</button>
               <button type="button" class="seg-btn" data-mcp-agent="hermes">Hermes</button>
               <button type="button" class="seg-btn" data-mcp-agent="antigravity">Antigravity</button>
             </div>
 
-            <label class="field-label" for="mcp-bin-path">Binary path (or mcudeck if on PATH)</label>
-            <input id="mcp-bin-path" class="field-input" type="text" value="mcudeck" />
+            <div id="builder-bin-wrap" hidden>
+              <label class="field-label" for="mcp-bin-path" data-i18n="cta.bin">Binary path (or mcudeck if on PATH)</label>
+              <input id="mcp-bin-path" class="field-input" type="text" value="mcudeck" />
+            </div>
 
-            <p id="mcp-file-hint" class="field-label">Add to ~/.claude.json (or $CLAUDE_CONFIG_DIR/.claude.json)</p>
+            <p id="mcp-file-hint" class="field-label">Paste this prompt into your AI chat:</p>
             <pre class="mcp-preview"><code id="mcp-config-preview"></code></pre>
 
-            <button type="button" class="btn" data-copy-target="mcp-config-preview">Copy MCP config</button>
+            <button type="button" id="builder-copy-btn" class="btn" data-copy-target="mcp-config-preview" data-i18n="cta.copy.prompt">Copy setup prompt for AI</button>
           </div>
         </div>
       </div>
@@ -349,45 +374,46 @@ $MCUDECK,ENC=121.48m,SPD=0.83m/s,TENS=393.4kgf,TICK=14</code></pre></div>
   <!-- SECTION 6: Footer of tiles -->
   <footer class="site-footer">
     <div class="wrap">
-    <div class="footer-board">
-      <div class="f-tile f-statement">
-        <p>Serial tools for terminal engineers and AI agents.</p>
-        <span class="f-legal">MIT License · Arya Khaslana · v0.1.0</span>
-      </div>
+      <div class="footer-board">
+        <div class="f-tile f-statement">
+          <p data-i18n="foot.stmt">Serial tools for terminal engineers and AI agents.</p>
+          <span class="f-legal">MIT License · Arya Khaslana · v0.2.0</span>
+        </div>
 
-      <div class="f-tile f-nav">
-        <ul>
-          <li><a href="./index.html">Overview</a></li>
-          <li><a href="./setup.html">Setup &amp; NixOS</a></li>
-          <li><a href="./agents.html">Agents &amp; MCP</a></li>
-          <li><a href="./commands.html">CLI Reference</a></li>
-        </ul>
-      </div>
+        <div class="f-tile f-nav">
+          <ul>
+            <li><a href="./index.html" data-i18n="foot.nav.home">Overview</a></li>
+            <li><a href="./setup.html" data-i18n="foot.nav.setup">Setup &amp; NixOS</a></li>
+            <li><a href="./agents.html" data-i18n="foot.nav.agents">Agents &amp; MCP</a></li>
+            <li><a href="./commands.html" data-i18n="foot.nav.cli">CLI Reference</a></li>
+          </ul>
+        </div>
 
-      <div class="f-tile f-time">
-        <span class="f-time-city">Sidoarjo, ID</span>
-        <span id="local-time" class="f-time-val">WIB</span>
-      </div>
+        <div class="f-tile f-time">
+          <span class="f-time-city">Sidoarjo, ID</span>
+          <span id="local-time" class="f-time-val">WIB</span>
+        </div>
 
-      <div class="f-tile f-contact">
-        <span class="f-legal">Repository</span>
-        <a href="https://github.com/AryaKhaslana/mcudeck">github.com/AryaKhaslana/mcudeck</a>
-      </div>
+        <div class="f-tile f-contact">
+          <span class="f-legal" data-i18n="foot.repo">Repository</span>
+          <a href="https://github.com/AryaKhaslana/mcudeck">github.com/AryaKhaslana/mcudeck</a>
+        </div>
 
-      <div class="f-tile f-wordmark">
-        <span>mcudeck</span>
-      </div>
+        <div class="f-tile f-wordmark">
+          <span>mcudeck</span>
+        </div>
 
-      <a class="f-tile f-invite" href="./setup.html">
-        <span>Read full setup guide</span>
-        <svg class="f-arrow" width="44" height="44" viewBox="0 0 44 44" fill="none" aria-hidden="true">
-          <path d="M10 34L34 10M34 10H14M34 10V30" stroke="currentColor" stroke-width="4" stroke-linecap="square" />
-        </svg>
-      </a>
-    </div>
+        <a class="f-tile f-invite" href="./setup.html">
+          <span data-i18n="foot.invite.home">Read full setup guide</span>
+          <svg class="f-arrow" width="44" height="44" viewBox="0 0 44 44" fill="none" aria-hidden="true">
+            <path d="M10 34L34 10M34 10H14M34 10V30" stroke="currentColor" stroke-width="4" stroke-linecap="square" />
+          </svg>
+        </a>
+      </div>
     </div>
   </footer>
 
+  <script src="./i18n.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>
