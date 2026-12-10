@@ -1,5 +1,6 @@
 mod mcp;
 mod serial;
+mod setup;
 mod toolchain;
 mod tui;
 mod usb;
@@ -25,6 +26,7 @@ fn print_help() {
            mcudeck <COMMAND> [OPTIONS]\n\n\
          COMMANDS:\n  \
            tui [PORT] [--baud 115200]                     Launch interactive TUI dashboard (boards, live waveform, serial console)\n  \
+           setup [--dry-run] [--bin <PATH>]               Auto-register MCUDeck MCP in Claude Code, Hermes, and Antigravity\n  \
            scan [--json]                                  Detect connected USB serial boards (COM* / ttyUSB* / cu.*)\n  \
            doctor [--json]                                Check OS permissions, toolchains, and connected devices\n  \
            read <PORT|auto> [--baud 115200] [--lines 15] [--timeout 3] [--json]\n                                                 Read bounded lines from hardware serial, PTY, or tcp://\n  \
@@ -125,6 +127,27 @@ fn run() -> Result<(), String> {
                 .and_then(|v| v.parse().ok())
                 .unwrap_or(115200);
             tui::run_tui(port, baud)
+        }
+        "setup" => {
+            let dry_run = has_flag(rest, "--dry-run");
+            let custom_bin = flag_value(rest, "--bin");
+            let outcomes = setup::run_auto_setup(custom_bin, dry_run)?;
+            println!(
+                "MCUDeck Auto-Setup (v{VERSION}{})",
+                if dry_run { " · dry-run" } else { "" }
+            );
+            println!("{}", "-".repeat(64));
+            for item in outcomes {
+                let status = match item.action {
+                    setup::SetupAction::Configured => "CONFIGURED",
+                    setup::SetupAction::AlreadyConfigured => "ALREADY OK",
+                    setup::SetupAction::WouldConfigure => "WOULD CONFIGURE",
+                    setup::SetupAction::SkippedNotInstalled => "not installed",
+                };
+                println!("{:<18} {:<16} {}", item.agent, status, item.path.display());
+            }
+            println!("\nTip: Restart your AI agent session to load the 6 mcudeck MCP tools.");
+            Ok(())
         }
         "scan" => {
             cmd_scan(rest);

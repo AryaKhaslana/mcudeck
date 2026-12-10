@@ -689,8 +689,16 @@ mod tests {
             let _ = run_tcp_simulator(&bind, "sensor", 80, Some(2));
         });
 
-        thread::sleep(Duration::from_millis(80));
-        let cap = send_and_capture(&url, 115200, "PING", 2, 2.0).expect("tcp send/read");
+        // Retry connect cleanly instead of racing a fixed sleep on slow CI VMs.
+        let mut cap = None;
+        for _ in 0..20 {
+            if let Ok(c) = send_and_capture(&url, 115200, "PING", 2, 2.0) {
+                cap = Some(c);
+                break;
+            }
+            thread::sleep(Duration::from_millis(50));
+        }
+        let cap = cap.expect("tcp send/read");
         assert!(
             cap.lines
                 .iter()
@@ -711,11 +719,12 @@ mod tests {
         let mcu = unix_pty::VirtualMcu::spawn().expect("pty spawn");
         let slave = mcu.slave_path.clone();
 
+        // Give plenty of ticks so slow CI VMs never exit the master before the slave reads.
         let worker = thread::spawn(move || {
-            let _ = mcu.run_loop("sensor", 80, Some(6));
+            let _ = mcu.run_loop("sensor", 80, Some(30));
         });
 
-        let cap = send_and_capture(&slave, 115200, "PING", 2, 2.0).expect("pty send/read");
+        let cap = send_and_capture(&slave, 115200, "PING", 2, 3.0).expect("pty send/read");
         assert!(
             cap.lines
                 .iter()

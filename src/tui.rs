@@ -15,6 +15,7 @@ use ratatui::{
     widgets::{Block, Borders, Clear, List, ListItem, ListState, Paragraph, Sparkline, Wrap},
 };
 use std::collections::VecDeque;
+use std::fs;
 use std::io::{self, ErrorKind, Read, Write};
 use std::net::TcpStream;
 use std::sync::{
@@ -23,12 +24,13 @@ use std::sync::{
     mpsc::{self, Receiver, Sender},
 };
 use std::thread;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const BAUDS: [u32; 4] = [115200, 9600, 57600, 921600];
 const MAX_LOGS: usize = 300;
 const MAX_SAMPLES: usize = 64;
+const HOTPLUG_POLL_SECS: u64 = 2;
 const VIRTUAL_PORT: &str = "virtual://sensor";
 
 // Warm Obsidian + Gold palette matching mcudeck.vercel.app
@@ -84,6 +86,7 @@ struct ActiveLink {
 
 struct App {
     started: Instant,
+    last_hotplug_scan: Instant,
     boards: Vec<BoardItem>,
     list_state: ListState,
     baud_idx: usize,
@@ -94,6 +97,8 @@ struct App {
     last_metric: String,
     tx_count: u64,
     rx_count: u64,
+    paused: bool,
+    scroll_up: usize,
     status_line: String,
     show_doctor: bool,
     doctor_cache: DoctorReport,
@@ -104,8 +109,10 @@ impl App {
     fn new(initial_port: Option<String>, baud: u32) -> Self {
         let baud_idx = BAUDS.iter().position(|&b| b == baud).unwrap_or(0);
         let doctor_cache = run_doctor();
+        let now = Instant::now();
         let mut app = Self {
-            started: Instant::now(),
+            started: now,
+            last_hotplug_scan: now,
             boards: Vec::new(),
             list_state: ListState::default(),
             baud_idx,
@@ -116,7 +123,9 @@ impl App {
             last_metric: "--".to_string(),
             tx_count: 0,
             rx_count: 0,
-            status_line: "Ready · press Enter to connect or [1] PING".to_string(),
+            paused: false,
+            scroll_up: 0,
+            status_line: "Ready · auto-hotplug active · press Enter to connect".to_string(),
             show_doctor: false,
             doctor_cache,
             link: None,
@@ -143,6 +152,14 @@ impl App {
     }
 
     fn rescan_boards(&mut self, extra_port: Option<&str>) {
+        let prev_selected = self.selected_board().map(|b| b.port.clone());
+        let prev_hw: Vec<String> = self
+            .boards
+            .iter()
+            .filter(|b| !b.is_virtual)
+            .map(|b| b.port.clone())
+            .collect();
+
         let mut items: Vec<BoardItem> = scan_usb_serial_devices()
             .into_iter()
             .map(board_from_usb)
@@ -172,13 +189,69 @@ impl App {
             rw_ok: true,
         });
 
+        let new_hw: Vec<String> = items
+            .iter()
+            .filter(|b| !b.is_virtual)
+            .map(|b| b.port.clone())
+            .collect();
+
+        // Log hotplug attach/detach events cleanly after initial scan
+        if !self.boards.is_empty() {
+            for p in &new_hw {
+                if !prev_hw.contains(p) {
+                    self.push_log(LogKind::Sys, format!("[HOTPLUG] Board attached: {p}"));
+                    self.status_line = format!("USB detected: {p}");
+                }
+            }
+            for p in &prev_hw {
+                if !new_hw.contains(p) {
+                    self.push_log(LogKind::Sys, format!("[HOTPLUG] Board detached: {p}"));
+                    self.status_line = format!("USB removed: {p}");
+                }
+            }
+        }
+
         self.boards = items;
-        let idx = self
-            .list_state
-            .selected()
+        let next_idx = prev_selected
+            .and_then(|port| self.boards.iter().position(|b| b.port == port))
             .unwrap_or(0)
             .min(self.boards.len().saturating_sub(1));
-        self.list_state.select(Some(idx));
+        self.list_state.select(Some(next_idx));
+    }
+
+    fn poll_hotplug(&mut self) {
+        if self.last_hotplug_scan.elapsed() >= Duration::from_secs(HOTPLUG_POLL_SECS) {
+            self.last_hotplug_scan = Instant::now();
+            self.rescan_boards(None);
+        }
+    }
+
+    fn export_logs(&mut self) {
+        let ts = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        let filename = format!("mcudeck-log-{ts}.txt");
+        let mut out = String::new();
+        for e in &self.logs {
+            let tag = match e.kind {
+                LogKind::Tx => "TX",
+                LogKind::Rx => "RX",
+                LogKind::Sys => "SYS",
+                LogKind::Err => "ERR",
+            };
+            out.push_str(&format!("[{}] {:<3} {}\n", e.elapsed.trim(), tag, e.text));
+        }
+        match fs::write(&filename, out) {
+            Ok(_) => {
+                self.status_line = format!("Saved {} lines -> {filename}", self.logs.len());
+                self.push_log(LogKind::Sys, format!("Exported serial log to {filename}"));
+            }
+            Err(err) => {
+                self.status_line = format!("Export failed: {err}");
+                self.push_log(LogKind::Err, format!("Export failed: {err}"));
+            }
+        }
     }
 
     fn selected_board(&self) -> Option<&BoardItem> {
@@ -195,6 +268,9 @@ impl App {
             kind,
             text: text.into(),
         });
+        if self.paused {
+            self.scroll_up = (self.scroll_up + 1).min(self.logs.len());
+        }
     }
 
     fn record_sample(&mut self, line: &str) {
@@ -717,13 +793,16 @@ fn draw_ui(f: &mut Frame<'_>, app: &mut App) {
         .style(Style::default().fg(GOLD));
     f.render_widget(spark, right[0]);
 
-    // Serial Feed
+    // Serial Feed (supports pause + PgUp/PgDn scrollback)
     let visible_rows = right[1].height.saturating_sub(2) as usize;
-    let skip = app.logs.len().saturating_sub(visible_rows);
+    let max_skip = app.logs.len().saturating_sub(visible_rows);
+    let clamped_up = app.scroll_up.min(max_skip);
+    let skip = max_skip.saturating_sub(clamped_up);
     let log_lines: Vec<Line> = app
         .logs
         .iter()
         .skip(skip)
+        .take(visible_rows.max(1))
         .map(|entry| {
             let (tag, color) = match entry.kind {
                 LogKind::Tx => ("TX", GOLD),
@@ -742,15 +821,21 @@ fn draw_ui(f: &mut Frame<'_>, app: &mut App) {
         })
         .collect();
 
+    let feed_title = if app.paused {
+        format!(
+            " Serial Monitor [PAUSED ↑{}] · [Space] Resume  [PgUp/Dn] Scroll  [e] Export ",
+            clamped_up
+        )
+    } else {
+        " Serial Monitor · [1] PING  [2] STATUS  [3] RESET  [Space] Pause  [e] Export ".to_string()
+    };
+
     let serial_box = Paragraph::new(log_lines)
         .block(
             Block::default()
-                .title(Span::styled(
-                    " Serial Monitor · [1] PING  [2] STATUS  [3] RESET  [c] Clear ",
-                    Style::default().fg(GOLD),
-                ))
+                .title(Span::styled(feed_title, Style::default().fg(GOLD)))
                 .borders(Borders::ALL)
-                .border_style(Style::default().fg(MUTED)),
+                .border_style(Style::default().fg(if app.paused { GOLD } else { MUTED })),
         )
         .wrap(Wrap { trim: false });
     f.render_widget(serial_box, right[1]);
@@ -767,17 +852,16 @@ fn draw_ui(f: &mut Frame<'_>, app: &mut App) {
             ]),
         ),
         InputMode::Normal => (
-            " Hotkeys · [i] Type cmd  [b] Baud  [r] Reset  [d] Doctor  [s] Scan  [q] Quit ",
+            " Hotkeys · [i] Cmd  [Space] Pause  [PgUp/Dn] Scroll  [e] Export  [b] Baud  [r] Reset  [d] Doctor  [q] Quit ",
             MUTED,
             Line::from(vec![
                 Span::styled("Press ", Style::default().fg(MUTED)),
                 Span::styled("[i]", Style::default().fg(GOLD).add_modifier(Modifier::BOLD)),
-                Span::styled(
-                    " to type custom serial command, or ",
-                    Style::default().fg(MUTED),
-                ),
+                Span::styled(" type command · ", Style::default().fg(MUTED)),
                 Span::styled("[Enter]", Style::default().fg(GOLD).add_modifier(Modifier::BOLD)),
-                Span::styled(" on Virtual MCU to test without hardware.", Style::default().fg(MUTED)),
+                Span::styled(" connect board · ", Style::default().fg(MUTED)),
+                Span::styled("[e]", Style::default().fg(GOLD).add_modifier(Modifier::BOLD)),
+                Span::styled(" save log to .txt", Style::default().fg(MUTED)),
             ]),
         ),
     };
@@ -901,6 +985,7 @@ pub fn run_tui(initial_port: Option<String>, baud: u32) -> Result<(), String> {
 
     loop {
         app.poll_worker();
+        app.poll_hotplug();
         terminal
             .draw(|f| draw_ui(f, &mut app))
             .map_err(|e| format!("TUI render failed: {e}"))?;
@@ -957,8 +1042,31 @@ pub fn run_tui(initial_port: Option<String>, baud: u32) -> Result<(), String> {
                     KeyCode::Char('c') => {
                         app.logs.clear();
                         app.samples.clear();
+                        app.scroll_up = 0;
+                        app.paused = false;
                         app.push_log(LogKind::Sys, "Cleared serial feed.");
                     }
+                    KeyCode::Char(' ') => {
+                        app.paused = !app.paused;
+                        if !app.paused {
+                            app.scroll_up = 0;
+                        }
+                    }
+                    KeyCode::PageUp => {
+                        app.paused = true;
+                        app.scroll_up = (app.scroll_up + 8).min(app.logs.len());
+                    }
+                    KeyCode::PageDown => {
+                        app.scroll_up = app.scroll_up.saturating_sub(8);
+                        if app.scroll_up == 0 {
+                            app.paused = false;
+                        }
+                    }
+                    KeyCode::End => {
+                        app.scroll_up = 0;
+                        app.paused = false;
+                    }
+                    KeyCode::Char('e') => app.export_logs(),
                     _ => {}
                 },
             }

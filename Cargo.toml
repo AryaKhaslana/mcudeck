@@ -1,6 +1,6 @@
 [package]
 name = "mcudeck"
-version = "0.5.0"
+version = "0.6.0"
 edition = "2024"
 description = "Cross-platform Rust CLI and MCP server for Arduino, ESP32, and serial microcontrollers"
 license = "MIT"
