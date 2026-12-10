@@ -47,7 +47,7 @@
           <li><a href="#claude-code" data-i18n="agents.toc.claude">Claude Code</a></li>
           <li><a href="#hermes" data-i18n="agents.toc.hermes">Hermes Agent</a></li>
           <li><a href="#antigravity" data-i18n="agents.toc.agy">Antigravity CLI</a></li>
-          <li><a href="#tools" data-i18n="agents.toc.tools">5 MCP tools</a></li>
+          <li><a href="#tools" data-i18n="agents.toc.tools">6 MCP tools</a></li>
           <li><a href="#prompts" data-i18n="agents.toc.prompts">Starter prompts</a></li>
         </ul>
       </aside>
@@ -56,7 +56,7 @@
         <article class="doc-block" id="generator">
           <h2 data-i18n="agents.gen.h">Setup prompt or manual MCP config</h2>
           <p data-i18n="agents.gen.p">Use the first tab to let your AI configure itself, or switch to Manual MCP config if you prefer editing the file directly.</p>
-          <div class="mcp-dialog" style="margin-left:0; max-width:640px;" data-ui>
+          <div class="mcp-dialog mcp-dialog-inline" data-ui>
             <div class="mode-tabs" role="tablist" aria-label="Setup mode">
               <button type="button" class="seg-btn active" data-builder-mode="prompt" data-i18n="cta.tab.prompt">AI setup prompt</button>
               <button type="button" class="seg-btn" data-builder-mode="config" data-i18n="cta.tab.config">Manual MCP config</button>
@@ -136,7 +136,7 @@
         </article>
 
         <article class="doc-block" id="tools">
-          <h2 data-i18n="agents.tools.h">Five MCP tools exposed to your agent</h2>
+          <h2 data-i18n="agents.tools.h">Six MCP tools exposed to your agent</h2>
           <p data-i18n="agents.tools.p">Each tool returns plain JSON so your agent can inspect errors, read serial lines, and decide the next fix.</p>
           <table class="spec-table">
             <thead>
@@ -168,9 +168,14 @@
                 <td data-i18n="agents.t4">Sends a command line to the board and returns its response lines.</td>
               </tr>
               <tr>
+                <td>reset_board</td>
+                <td>port, baud, pulse_ms</td>
+                <td data-i18n="agents.t5">Resets ESP32 or Arduino via DTR/RTS pulse (or simulator RESET) without pressing hardware buttons.</td>
+              </tr>
+              <tr>
                 <td>compile_and_flash</td>
                 <td>sketch_dir, fqbn, flash, port</td>
-                <td data-i18n="agents.t5">Compiles (and optionally uploads) a sketch through arduino-cli.</td>
+                <td data-i18n="agents.t6">Compiles (and optionally uploads) a sketch through arduino-cli.</td>
               </tr>
             </tbody>
           </table>

@@ -58,7 +58,7 @@
           <h2 data-i18n="setup.ai.h">Fastest way: let your AI install MCUDeck</h2>
           <p data-i18n="setup.ai.p">Not sure where config files live? Pick your OS and AI agent below, copy the prompt, and paste it straight into your AI chat. It handles installation, permission checks, MCP wiring, and a live simulator test.</p>
 
-          <div class="mcp-dialog" style="margin-left:0; max-width:640px;" data-ui>
+          <div class="mcp-dialog mcp-dialog-inline" data-ui>
             <div class="mode-tabs" role="tablist" aria-label="Setup mode">
               <button type="button" class="seg-btn active" data-builder-mode="prompt" data-i18n="cta.tab.prompt">AI setup prompt</button>
               <button type="button" class="seg-btn" data-builder-mode="config" data-i18n="cta.tab.config">Manual MCP config</button>
@@ -97,16 +97,11 @@
           <h2 data-i18n="setup.win.h">Windows install (PowerShell, no Rust required)</h2>
           <p data-i18n="setup.win.p">Download the prebuilt mcudeck.exe from GitHub Releases, add it to your user PATH, and optionally install arduino-cli with winget. If your ESP32 or Arduino clone does not show a COM port in Device Manager, install the WCH CH340 or Silicon Labs CP2102 USB-UART driver.</p>
           <div class="code-card">
-            <pre><code id="s-win">New-Item -ItemType Directory -Force "$env:USERPROFILE\.local\bin" | Out-Null
-Invoke-WebRequest `
-  -Uri "https://github.com/AryaKhaslana/mcudeck/releases/latest/download/mcudeck-windows-x86_64.exe" `
-  -OutFile "$env:USERPROFILE\.local\bin\mcudeck.exe"
+            <pre><code id="s-win"># One-line PowerShell installer (downloads mcudeck.exe &amp; updates User PATH)
+irm https://mcudeck.vercel.app/install.ps1 | iex
 
 # Optional: install arduino-cli for mcudeck build / flash
-winget install ArduinoSA.CLI
-
-# Verify COM ports and tools
-&amp; "$env:USERPROFILE\.local\bin\mcudeck.exe" doctor</code></pre>
+winget install ArduinoSA.CLI</code></pre>
             <button type="button" class="copy-btn" data-copy-target="s-win" data-i18n="copy">Copy</button>
           </div>
         </article>

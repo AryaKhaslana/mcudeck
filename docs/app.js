@@ -16,6 +16,29 @@
     return (DICT[currentLang] && DICT[currentLang][key]) || (DICT.en && DICT.en[key]) || key;
   }
 
+  function setMultilineText(el, text) {
+    el.textContent = "";
+    const lines = String(text).split("\n");
+    lines.forEach((line, idx) => {
+      if (idx > 0) el.appendChild(document.createElement("br"));
+      el.appendChild(document.createTextNode(line));
+    });
+  }
+
+  function setChipParts(el, parts) {
+    if (!el) return;
+    el.textContent = "";
+    for (const part of parts) {
+      if (part.strong) {
+        const s = document.createElement("strong");
+        s.textContent = part.text;
+        el.appendChild(s);
+      } else {
+        el.appendChild(document.createTextNode(part.text));
+      }
+    }
+  }
+
   function applyLanguage(lang) {
     currentLang = lang === "id" ? "id" : "en";
     localStorage.setItem("mcudeck_lang", currentLang);
@@ -26,9 +49,9 @@
       if (key) el.textContent = t(key);
     });
 
-    document.querySelectorAll("[data-i18n-html]").forEach((el) => {
-      const key = el.getAttribute("data-i18n-html");
-      if (key) el.innerHTML = t(key);
+    document.querySelectorAll("[data-i18n-lines]").forEach((el) => {
+      const key = el.getAttribute("data-i18n-lines");
+      if (key) setMultilineText(el, t(key));
     });
 
     document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
@@ -309,13 +332,26 @@
     uartBaudFactor = baudFactors[baudIdx] || 1.0;
     const activePort = virtualMode ? "tcp://127.0.0.1:9999" : b.port;
 
-    if (chipBoardVal) chipBoardVal.innerHTML = `${b.label} <strong>${b.vidpid}</strong>`;
-    if (chipBaudVal) chipBaudVal.innerHTML = `<strong>${baud}</strong> bps · 8N1`;
-    if (chipModeVal) {
-      chipModeVal.innerHTML = virtualMode
-        ? `<strong>Virtual TCP</strong> (127.0.0.1:9999)`
-        : `<strong>USB Serial</strong> (${b.port})`;
-    }
+    setChipParts(chipBoardVal, [
+      { text: `${b.label} ` },
+      { text: b.vidpid, strong: true },
+    ]);
+    setChipParts(chipBaudVal, [
+      { text: String(baud), strong: true },
+      { text: " bps · 8N1" },
+    ]);
+    setChipParts(
+      chipModeVal,
+      virtualMode
+        ? [
+            { text: "Virtual TCP", strong: true },
+            { text: " (127.0.0.1:9999)" },
+          ]
+        : [
+            { text: "USB Serial", strong: true },
+            { text: ` (${b.port})` },
+          ]
+    );
     if (simMeta) simMeta.textContent = `${activePort} · ${baud} bps`;
     if (simPortLabel) simPortLabel.textContent = `mcudeck mcp · ${b.label} (${b.vidpid})`;
   }
@@ -459,7 +495,7 @@
       if (currentLang === "id") {
         return (
           `Tolong bantu saya install dan setup MCUDeck (https://github.com/AryaKhaslana/mcudeck) di Windows untuk ${agentNames[activeAgent]}:\n` +
-          `1. Unduh binary mcudeck-windows-x86_64.exe dari GitHub Releases terbaru ke %USERPROFILE%\\.local\\bin\\mcudeck.exe (atau build dari source jika release belum tersedia) dan tambahkan folder itu ke PATH user.\n` +
+          `1. Jalankan installer PowerShell \`irm https://mcudeck.vercel.app/install.ps1 | iex\` (atau unduh mcudeck-windows-x86_64.exe dari GitHub Releases ke %USERPROFILE%\\.local\\bin\\mcudeck.exe dan tambahkan ke PATH user).\n` +
           `2. Jalankan \`mcudeck doctor\` dan cek apakah ada port COM atau toolchain (arduino-cli) yang belum terpasang.\n` +
           `3. Daftarkan MCP server mcudeck (\`command: mcudeck\`, \`args: ["mcp"]\`) ke ${agentConfigsWin[activeAgent]}.\n` +
           `4. Tes cepat di background dengan \`mcudeck sim --tcp\` lalu \`mcudeck send tcp://127.0.0.1:9999 PING\` sampai keluar PONG, lalu matikan simulator dan laporkan hasilnya.`
@@ -467,7 +503,7 @@
       }
       return (
         `Please install and set up MCUDeck (https://github.com/AryaKhaslana/mcudeck) on Windows for ${agentNames[activeAgent]}:\n` +
-        `1. Download mcudeck-windows-x86_64.exe from the latest GitHub Release to %USERPROFILE%\\.local\\bin\\mcudeck.exe (or build from source with Cargo if needed) and add that folder to user PATH.\n` +
+        `1. Run the Windows installer \`irm https://mcudeck.vercel.app/install.ps1 | iex\` (or download mcudeck-windows-x86_64.exe from the latest GitHub Release to %USERPROFILE%\\.local\\bin\\mcudeck.exe and add it to user PATH).\n` +
         `2. Run \`mcudeck doctor\` and report any missing COM drivers (CH340/CP2102) or toolchains (arduino-cli).\n` +
         `3. Register the mcudeck MCP server (\`command: mcudeck\`, \`args: ["mcp"]\`) in ${agentConfigsWin[activeAgent]}.\n` +
         `4. Verify with \`mcudeck sim --tcp\` and \`mcudeck send tcp://127.0.0.1:9999 PING\` until PONG returns, then stop the simulator and summarize the status.`

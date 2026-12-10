@@ -16,6 +16,15 @@ pub struct SerialCapture {
     pub timed_out: bool,
 }
 
+#[derive(Debug, Clone, Serialize)]
+pub struct ResetResult {
+    pub port: String,
+    pub method: String,
+    pub pulse_ms: u64,
+    pub ok: bool,
+    pub reply_lines: Vec<String>,
+}
+
 fn read_bounded_lines<R: Read>(
     reader: &mut R,
     max_lines: usize,
@@ -85,6 +94,77 @@ fn open_tcp_port(target: &str) -> Result<TcpStream, String> {
     Ok(stream)
 }
 
+#[cfg(unix)]
+fn is_unix_pty_path(port: &str) -> bool {
+    port.starts_with("/dev/pts/") || port.starts_with("/dev/ttys")
+}
+
+#[cfg(unix)]
+struct UnixPtyStream {
+    file: std::fs::File,
+    poll_ms: libc::c_int,
+}
+
+#[cfg(unix)]
+impl UnixPtyStream {
+    fn open(path: &str, poll_ms: u64) -> Result<Self, String> {
+        use std::os::fd::AsRawFd;
+        let file = std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(path)
+            .map_err(|e| format!("Cannot open PTY {path}: {e}"))?;
+
+        let fd = file.as_raw_fd();
+        let mut tio: libc::termios = unsafe { std::mem::zeroed() };
+        if unsafe { libc::tcgetattr(fd, &mut tio) } == 0 {
+            unsafe {
+                libc::cfmakeraw(&mut tio);
+                libc::tcsetattr(fd, libc::TCSANOW, &tio);
+            }
+        }
+
+        Ok(Self {
+            file,
+            poll_ms: poll_ms.clamp(20, 1000) as libc::c_int,
+        })
+    }
+}
+
+#[cfg(unix)]
+impl Read for UnixPtyStream {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        use std::os::fd::AsRawFd;
+        let mut pfd = libc::pollfd {
+            fd: self.file.as_raw_fd(),
+            events: libc::POLLIN,
+            revents: 0,
+        };
+        let rc = unsafe { libc::poll(&mut pfd, 1, self.poll_ms) };
+        if rc == 0 {
+            return Err(std::io::Error::new(ErrorKind::TimedOut, "pty read timeout"));
+        }
+        if rc < 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+        if (pfd.revents & libc::POLLHUP) != 0 && (pfd.revents & libc::POLLIN) == 0 {
+            return Ok(0);
+        }
+        self.file.read(buf)
+    }
+}
+
+#[cfg(unix)]
+impl Write for UnixPtyStream {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        self.file.write(buf)
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        self.file.flush()
+    }
+}
+
 pub fn read_serial_lines(
     port: &str,
     baud: u32,
@@ -98,6 +178,18 @@ pub fn read_serial_lines(
         let mut stream = open_tcp_port(port)?;
         read_bounded_lines(&mut stream, target_lines, timeout)?
     } else {
+        #[cfg(unix)]
+        if is_unix_pty_path(port) {
+            let mut pty = UnixPtyStream::open(port, 150)?;
+            let (l, t) = read_bounded_lines(&mut pty, target_lines, timeout)?;
+            return Ok(SerialCapture {
+                port: port.to_string(),
+                baud,
+                lines: l,
+                timed_out: t,
+            });
+        }
+
         let mut sp = serialport::new(port, baud)
             .timeout(Duration::from_millis(150))
             .open()
@@ -138,6 +230,25 @@ pub fn send_and_capture(
             read_bounded_lines(&mut stream, wait_lines, timeout)?
         }
     } else {
+        #[cfg(unix)]
+        if is_unix_pty_path(port) {
+            let mut pty = UnixPtyStream::open(port, 150)?;
+            pty.write_all(&out)
+                .and_then(|_| pty.flush())
+                .map_err(|e| format!("Failed writing to {port}: {e}"))?;
+            let (l, t) = if wait_lines == 0 {
+                (Vec::new(), false)
+            } else {
+                read_bounded_lines(&mut pty, wait_lines, timeout)?
+            };
+            return Ok(SerialCapture {
+                port: port.to_string(),
+                baud,
+                lines: l,
+                timed_out: t,
+            });
+        }
+
         let mut sp = serialport::new(port, baud)
             .timeout(Duration::from_millis(150))
             .open()
@@ -158,6 +269,166 @@ pub fn send_and_capture(
         lines,
         timed_out,
     })
+}
+
+/// Reset a board via DTR/RTS pulse (hardware USB serial) or RESET command (virtual simulator).
+pub fn reset_board(port: &str, baud: u32, pulse_ms: u64) -> Result<ResetResult, String> {
+    let clamped = pulse_ms.clamp(20, 2000);
+
+    if port.starts_with("tcp://") {
+        let cap = send_and_capture(port, baud, "RESET", 1, 2.0)?;
+        return Ok(ResetResult {
+            port: port.to_string(),
+            method: "tcp_reset".to_string(),
+            pulse_ms: clamped,
+            ok: true,
+            reply_lines: cap.lines,
+        });
+    }
+
+    #[cfg(unix)]
+    if is_unix_pty_path(port) {
+        let cap = send_and_capture(port, baud, "RESET", 1, 2.0)?;
+        return Ok(ResetResult {
+            port: port.to_string(),
+            method: "pty_reset".to_string(),
+            pulse_ms: clamped,
+            ok: true,
+            reply_lines: cap.lines,
+        });
+    }
+
+    let mut sp = serialport::new(port, baud)
+        .timeout(Duration::from_millis(150))
+        .open()
+        .map_err(|e| format!("Cannot open {port} for reset: {e}"))?;
+
+    // Standard ESP32 (EN=RTS, IO0=DTR) and Arduino (DTR cap) reset pulse sequence.
+    sp.write_data_terminal_ready(false)
+        .map_err(|e| format!("Failed setting DTR on {port}: {e}"))?;
+    sp.write_request_to_send(true)
+        .map_err(|e| format!("Failed asserting RTS on {port}: {e}"))?;
+    thread::sleep(Duration::from_millis(clamped));
+    sp.write_request_to_send(false)
+        .map_err(|e| format!("Failed releasing RTS on {port}: {e}"))?;
+    let _ = sp.write_data_terminal_ready(true);
+    thread::sleep(Duration::from_millis(40));
+    let _ = sp.write_data_terminal_ready(false);
+
+    Ok(ResetResult {
+        port: port.to_string(),
+        method: "dtr_rts_pulse".to_string(),
+        pulse_ms: clamped,
+        ok: true,
+        reply_lines: Vec::new(),
+    })
+}
+
+/// Live streaming Serial Monitor with automatic reconnect when cables or boards bounce.
+pub fn monitor_serial(
+    raw_port: &str,
+    baud: u32,
+    reconnect_ms: u64,
+    timestamps: bool,
+    resolve_fn: impl Fn(&str) -> Result<String, String>,
+) -> Result<(), String> {
+    let retry_wait = Duration::from_millis(reconnect_ms.clamp(200, 10_000));
+    let started = Instant::now();
+    let mut was_connected = false;
+
+    loop {
+        let port = match resolve_fn(raw_port) {
+            Ok(p) => p,
+            Err(err) => {
+                eprintln!("[mcudeck] waiting for board ({err})...");
+                thread::sleep(retry_wait);
+                continue;
+            }
+        };
+
+        let res = stream_until_disconnect(&port, baud, timestamps, started, &mut was_connected);
+        if let Err(err) = res {
+            eprintln!("[mcudeck] {port} disconnected ({err}); reconnecting in {}ms...", retry_wait.as_millis());
+        } else {
+            eprintln!("[mcudeck] {port} closed; reconnecting in {}ms...", retry_wait.as_millis());
+        }
+        was_connected = false;
+        thread::sleep(retry_wait);
+    }
+}
+
+fn stream_reader<R: Read>(
+    reader: &mut R,
+    port: &str,
+    baud: u32,
+    timestamps: bool,
+    started: Instant,
+    was_connected: &mut bool,
+) -> Result<(), String> {
+    if !*was_connected {
+        eprintln!("[mcudeck] connected to {port} @ {baud} bps (Ctrl+C to exit)");
+        *was_connected = true;
+    }
+
+    let mut buf = Vec::new();
+    let mut chunk = [0u8; 512];
+    let stdout = std::io::stdout();
+
+    loop {
+        match reader.read(&mut chunk) {
+            Ok(0) => return Ok(()),
+            Ok(n) => {
+                let mut out = stdout.lock();
+                for &b in &chunk[..n] {
+                    if b == b'\n' {
+                        let line = String::from_utf8_lossy(&buf).trim_end_matches('\r').to_string();
+                        buf.clear();
+                        if timestamps {
+                            let _ = writeln!(out, "[+{:>6.2}s] {line}", started.elapsed().as_secs_f64());
+                        } else {
+                            let _ = writeln!(out, "{line}");
+                        }
+                        let _ = out.flush();
+                    } else {
+                        buf.push(b);
+                    }
+                }
+            }
+            Err(e)
+                if e.kind() == ErrorKind::TimedOut
+                    || e.kind() == ErrorKind::WouldBlock
+                    || e.kind() == ErrorKind::Interrupted =>
+            {
+                continue;
+            }
+            Err(e) => return Err(e.to_string()),
+        }
+    }
+}
+
+fn stream_until_disconnect(
+    port: &str,
+    baud: u32,
+    timestamps: bool,
+    started: Instant,
+    was_connected: &mut bool,
+) -> Result<(), String> {
+    if port.starts_with("tcp://") {
+        let mut stream = open_tcp_port(port)?;
+        return stream_reader(&mut stream, port, baud, timestamps, started, was_connected);
+    }
+
+    #[cfg(unix)]
+    if is_unix_pty_path(port) {
+        let mut pty = UnixPtyStream::open(port, 150)?;
+        return stream_reader(&mut pty, port, baud, timestamps, started, was_connected);
+    }
+
+    let mut sp = serialport::new(port, baud)
+        .timeout(Duration::from_millis(150))
+        .open()
+        .map_err(|e| format!("open failed: {e}"))?;
+    stream_reader(&mut sp, port, baud, timestamps, started, was_connected)
 }
 
 fn handle_sim_command(cmd: &str, payout_m: &mut f64, tick: u64) -> String {
@@ -406,7 +677,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn tcp_simulator_handles_ping_and_sensor_cross_platform() {
+    fn tcp_simulator_handles_ping_and_reset_cross_platform() {
         let probe = TcpListener::bind("127.0.0.1:0").expect("bind ephemeral port");
         let port = probe.local_addr().unwrap().port();
         drop(probe);
@@ -415,7 +686,7 @@ mod tests {
         let url = format!("tcp://127.0.0.1:{port}");
 
         let worker = thread::spawn(move || {
-            let _ = run_tcp_simulator(&bind, "sensor", 80, Some(1));
+            let _ = run_tcp_simulator(&bind, "sensor", 80, Some(2));
         });
 
         thread::sleep(Duration::from_millis(80));
@@ -427,6 +698,10 @@ mod tests {
             "unexpected tcp lines: {:?}",
             cap.lines
         );
+
+        let reset = reset_board(&url, 115200, 100).expect("tcp reset");
+        assert!(reset.ok);
+        assert_eq!(reset.method, "tcp_reset");
         let _ = worker.join();
     }
 

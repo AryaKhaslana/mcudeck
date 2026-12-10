@@ -27,6 +27,8 @@ fn print_help() {
            doctor [--json]                                Check OS permissions, toolchains, and connected devices\n  \
            read <PORT|auto> [--baud 115200] [--lines 15] [--timeout 3] [--json]\n                                                 Read bounded lines from hardware serial, PTY, or tcp://\n  \
            send <PORT|auto> <DATA> [--baud 115200] [--wait-lines 5] [--timeout 2] [--json]\n                                                 Send a line and capture response lines\n  \
+           monitor [PORT|auto] [--baud 115200] [--reconnect-ms 1000] [--timestamps]\n                                                 Live Serial Monitor with auto-reconnect\n  \
+           reset [PORT|auto] [--baud 115200] [--pulse-ms 120] [--json]\n                                                 Reset ESP32/Arduino via DTR/RTS pulse (or simulator RESET)\n  \
            sim [--scenario sensor|echo] [--interval-ms 500] [--tcp [127.0.0.1:9999]]\n                                                 Spawn a virtual microcontroller simulator (PTY on Unix, TCP on Windows/--tcp)\n  \
            build <SKETCH_DIR> --fqbn <FQBN>               Compile sketch via arduino-cli\n  \
            flash <SKETCH_DIR> --fqbn <FQBN> [--port auto] Compile & upload sketch via arduino-cli\n  \
@@ -166,6 +168,45 @@ fn run() -> Result<(), String> {
                 println!("{}", serde_json::to_string_pretty(&cap).unwrap());
             } else {
                 for line in &cap.lines {
+                    println!("{line}");
+                }
+            }
+            Ok(())
+        }
+        "monitor" => {
+            let raw_port = rest
+                .first()
+                .filter(|a| !a.starts_with('-'))
+                .map(String::as_str)
+                .unwrap_or("auto");
+            let baud = flag_value(rest, "--baud")
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(115200);
+            let reconnect_ms = flag_value(rest, "--reconnect-ms")
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(1000);
+            let timestamps = has_flag(rest, "--timestamps");
+            serial::monitor_serial(raw_port, baud, reconnect_ms, timestamps, usb::resolve_port)
+        }
+        "reset" => {
+            let raw_port = rest
+                .first()
+                .filter(|a| !a.starts_with('-'))
+                .map(String::as_str)
+                .unwrap_or("auto");
+            let port = usb::resolve_port(raw_port)?;
+            let baud = flag_value(rest, "--baud")
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(115200);
+            let pulse_ms = flag_value(rest, "--pulse-ms")
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(120);
+            let res = serial::reset_board(&port, baud, pulse_ms)?;
+            if has_flag(rest, "--json") {
+                println!("{}", serde_json::to_string_pretty(&res).unwrap());
+            } else {
+                println!("Reset OK on {} ({}, {}ms)", res.port, res.method, res.pulse_ms);
+                for line in &res.reply_lines {
                     println!("{line}");
                 }
             }

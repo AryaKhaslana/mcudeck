@@ -88,6 +88,16 @@
                 <td data-i18n="cmd.r5">Send one command line (such as PING or STATUS) and read back the reply.</td>
               </tr>
               <tr>
+                <td>mcudeck monitor</td>
+                <td>[PORT|auto] --baud 115200 --reconnect-ms 1000 --timestamps</td>
+                <td data-i18n="cmd.r_mon">Live Serial Monitor that reconnects automatically if the USB cable disconnects or the board reboots.</td>
+              </tr>
+              <tr>
+                <td>mcudeck reset</td>
+                <td>[PORT|auto] --baud 115200 --pulse-ms 120 --json</td>
+                <td data-i18n="cmd.r_rst">Reset an ESP32/Arduino via DTR/RTS pulse (or send RESET to the virtual simulator).</td>
+              </tr>
+              <tr>
                 <td>mcudeck build</td>
                 <td>&lt;SKETCH_DIR&gt; --fqbn &lt;FQBN&gt;</td>
                 <td data-i18n="cmd.r6">Compile an Arduino or ESP32 sketch using arduino-cli.</td>

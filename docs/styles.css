@@ -930,6 +930,11 @@ code {
   padding: 24px;
 }
 
+.mcp-dialog-inline {
+  margin-left: 0;
+  max-width: 640px;
+}
+
 .mcp-dialog h3 {
   margin: 0 0 16px;
   font-size: var(--step-lead);

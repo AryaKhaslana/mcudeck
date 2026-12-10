@@ -1,4 +1,4 @@
-use crate::serial::{read_serial_lines, send_and_capture};
+use crate::serial::{read_serial_lines, reset_board, send_and_capture};
 use crate::toolchain::{compile_sketch, flash_sketch, run_doctor};
 use crate::usb::{resolve_port, scan_usb_serial_devices};
 use serde_json::{Value, json};
@@ -55,6 +55,19 @@ fn tool_definitions() -> Value {
                         "timeout_secs": { "type": "number", "default": 2.0 }
                     },
                     "required": ["port", "data"]
+                }
+            },
+            {
+                "name": "reset_board",
+                "description": "Reset a connected microcontroller via DTR/RTS pulse (or send RESET to a virtual simulator) without pressing physical buttons.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "port": { "type": "string", "description": "Serial device path (COM3, /dev/ttyUSB0, tcp://127.0.0.1:9999) or 'auto'", "default": "auto" },
+                        "baud": { "type": "integer", "default": 115200 },
+                        "pulse_ms": { "type": "integer", "default": 120 }
+                    },
+                    "additionalProperties": false
                 }
             },
             {
@@ -121,6 +134,14 @@ fn call_tool(name: &str, args: &Value) -> Result<Value, String> {
                 .unwrap_or(2.0);
             let cap = send_and_capture(&port, baud, data, wait_lines, timeout)?;
             serde_json::to_value(cap).map_err(|e| e.to_string())
+        }
+        "reset_board" => {
+            let raw_port = args.get("port").and_then(Value::as_str).unwrap_or("auto");
+            let port = resolve_port(raw_port)?;
+            let baud = args.get("baud").and_then(Value::as_u64).unwrap_or(115200) as u32;
+            let pulse_ms = args.get("pulse_ms").and_then(Value::as_u64).unwrap_or(120);
+            let res = reset_board(&port, baud, pulse_ms)?;
+            serde_json::to_value(res).map_err(|e| e.to_string())
         }
         "compile_and_flash" => {
             let sketch_dir = args
@@ -268,7 +289,7 @@ mod tests {
         }))
         .expect("tools/list response");
         let tools = list["result"]["tools"].as_array().expect("tools array");
-        assert_eq!(tools.len(), 5);
+        assert_eq!(tools.len(), 6);
     }
 
     #[test]

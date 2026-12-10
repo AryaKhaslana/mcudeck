@@ -18,13 +18,11 @@ Live bilingual docs (EN / ID) and interactive workbench: **[mcudeck.vercel.app](
 
 ## Quick Start
 
-### Windows (PowerShell, prebuilt binary)
+### Windows (PowerShell, 1-line installer)
 ```powershell
-New-Item -ItemType Directory -Force "$env:USERPROFILE\.local\bin" | Out-Null
-Invoke-WebRequest -Uri "https://github.com/AryaKhaslana/mcudeck/releases/latest/download/mcudeck-windows-x86_64.exe" -OutFile "$env:USERPROFILE\.local\bin\mcudeck.exe"
+irm https://mcudeck.vercel.app/install.ps1 | iex
 # Optional: install arduino-cli for build/flash
 winget install ArduinoSA.CLI
-mcudeck doctor
 ```
 
 ### Linux / NixOS
@@ -55,6 +53,8 @@ mcudeck scan [--json]                             # List connected USB serial bo
 mcudeck sim [--tcp 127.0.0.1:9999]                # Virtual MCU (TCP on Windows/all OS, PTY default on Unix)
 mcudeck read <PORT|auto> --baud 115200 --lines 15 # Capture bounded lines from COM*, /dev/tty*, PTY, or tcp://
 mcudeck send <PORT|auto> PING --wait-lines 3      # Send command line and capture reply
+mcudeck monitor [PORT|auto] --timestamps          # Live Serial Monitor with auto-reconnect
+mcudeck reset [PORT|auto] [--pulse-ms 120]        # Reset board via DTR/RTS pulse (or simulator RESET)
 mcudeck build <SKETCH_DIR> --fqbn <FQBN>          # Compile sketch via arduino-cli
 mcudeck flash <SKETCH_DIR> --fqbn <FQBN>          # Compile and upload sketch via arduino-cli
 mcudeck mcp                                       # Run MCP stdio server
@@ -95,6 +95,7 @@ Register `mcudeck mcp` as a stdio MCP server:
 | `doctor` | Check OS serial permissions/drivers, installed toolchains (`arduino-cli`, `esptool.py`, `pio`, `espflash`), and boards |
 | `read_serial` | Read bounded lines with timeout from a port (`auto`, `COM3`, `/dev/ttyUSB0`, or `tcp://127.0.0.1:9999`) |
 | `send_serial` | Send a command string and capture response lines |
+| `reset_board` | Reset ESP32/Arduino via DTR/RTS pulse (or simulator RESET) without touching the board |
 | `compile_and_flash` | Compile (and optionally upload) an Arduino/ESP32 sketch via `arduino-cli` |
 
 ## OS Permissions & Drivers
